@@ -162,16 +162,16 @@
 <body>
 
 <div class="no-print p-2 bg-slate-800 text-white flex flex-wrap gap-4 items-center justify-between shadow-md">
-    <button onclick="window.location.href='staff-portal.html';" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded text-sm font-bold transition-all shadow-sm">✕ Exit</button>
+    <button onclick="window.location.href='-portal.html';" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded text-sm font-bold transition-all shadow-sm">✕ Exit</button>
     <div class="flex items-center gap-2">
         <div id="loginSection" class="flex gap-2 items-center">
-            <label class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Staff Login:</label>
+            <label class="text-[10px] text-slate-400 uppercase tracking-wider font-bold"> Login:</label>
             <input type="text" id="username" placeholder="Username" class="bg-white text-black p-1 px-2 rounded text-sm w-28 border-none outline-none">
             <input type="password" id="password" placeholder="Password" class="bg-white text-black p-1 px-2 rounded text-sm w-28 border-none outline-none">
-            <button onclick="staffLogin()" class="bg-blue-500 hover:bg-blue-600 px-4 py-1 rounded text-sm font-bold">Login</button>
+            <button onclick="Login()" class="bg-blue-500 hover:bg-blue-600 px-4 py-1 rounded text-sm font-bold">Login</button>
         </div>
         
-        <div id="staffControls" class="hidden flex flex-wrap gap-2 items-center">
+        <div id="Controls" class="hidden flex flex-wrap gap-2 items-center">
             <span id="welcomeMsg" class="text-yellow-400 text-sm font-bold border-r border-slate-600 pr-3"></span>
             
             <div class="bg-slate-700 p-1 rounded flex gap-1 items-center">
@@ -347,7 +347,7 @@
                         <div>7. Any damage to infrastructure will be recovered directly from the concerned student.</div>
                         <div>8. Personal belongings like laptops, books, and valuables are solely the student's responsibility.</div>
                         <div>9. Seat blocking or reserving places for friends is strictly forbidden. Vacant seats belong to all.</div>
-                        <div>10. Misbehavior with other students or staff members will result in instant termination.</div>
+                        <div>10. Misbehavior with other students or  members will result in instant termination.</div>
                         <div>11. Follow all administrative directions issued by the library management unconditionally.</div>
                         <div>12. Monthly fees must be clear before the 5th of each month to avoid suspension of access.</div>
                         <div>13. Fees once paid are non-refundable and non-transferable under any circumstances.</div>
@@ -591,7 +591,7 @@ function previewImage(input) {
     }
 }
 
-async function staffLogin() {
+function staffLogin() {
     const u = document.getElementById('username').value.trim();
     const p = document.getElementById('password').value.trim();
 
@@ -600,23 +600,39 @@ async function staffLogin() {
         return;
     }
 
-    try {
-        const url = `${googleScriptUrl}?action=login&username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}`;
-        const res = await fetch(url);
-        const text = await res.text();
-        const data = JSON.parse(text);
+    const cbName = "loginCb_" + new Date().getTime();
+    const scriptEl = document.createElement("script");
 
-        if (data && data.status === "success") {
-            currentLoggedUser = data.staffName || u;
+    const timer = setTimeout(() => {
+        delete window[cbName];
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        alert("Login timeout: New version deploy केला आहे का ते तपासा.");
+    }, 10000);
+
+    window[cbName] = function (res) {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+
+        if (res && res.status === "success") {
+            currentLoggedUser = res.staffName || u;
             document.getElementById('loginSection').classList.add('hidden');
             document.getElementById('staffControls').classList.remove('hidden');
             document.getElementById('welcomeMsg').innerText = "Staff: " + currentLoggedUser;
         } else {
-            alert((data && data.message) ? data.message : "Invalid login credentials");
+            alert((res && res.message) ? res.message : "Invalid login credentials");
         }
-    } catch (err) {
-        alert("Login error: " + err.message);
-    }
+    };
+
+    scriptEl.onerror = function () {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        alert("Login script error: Deployment मध्ये 'Who has access: Anyone' तपासा.");
+    };
+
+    scriptEl.src = `${googleScriptUrl}?action=login&username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}&callback=${cbName}`;
+    document.body.appendChild(scriptEl);
 }
 
 
