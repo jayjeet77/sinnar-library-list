@@ -703,6 +703,20 @@ function renderHistoryTable(historyList) {
     `).join("");
 }
 
+function getVal(nameAttr, idAttr = "") {
+    const byName = document.getElementsByName(nameAttr);
+    if (byName && byName.length > 0 && byName[0].value !== undefined && byName[0].value !== "") {
+        return byName[0].value.toString().trim();
+    }
+    if (idAttr) {
+        const byId = document.getElementById(idAttr);
+        if (byId && byId.value !== undefined) {
+            return byId.value.toString().trim();
+        }
+    }
+    return "";
+}
+
 async function saveToSheet() {
     const form = document.getElementById('admissionForm');
     if (!form.checkValidity()) {
@@ -714,33 +728,33 @@ async function saveToSheet() {
     saveBtn.innerHTML = "⏳ Saving & Uploading Photo...";
     saveBtn.disabled = true;
 
-    const name = (document.getElementsByName('full_name')[0].value || "").trim();
-    const phone = (document.getElementsByName('student_mobile')[0].value || "").trim();
-    const address = (document.getElementsByName('address')[0].value || "").trim();
-    const batch = document.getElementsByName('time_slot')[0].value;
+    const name = getVal('full_name');
+    const phone = getVal('student_mobile');
+    const address = getVal('address');
+    const batch = getVal('time_slot');
 
     const payload = {
         action: "saveData",
         is_renewal: document.getElementById('is_renewal').value === "true",
-        reg_no: document.getElementById('reg_no_input').value,
-        orig_join_date: document.getElementById('orig_join_date_input').value,
+        reg_no: getVal('reg_no_input', 'reg_no_input'),
+        orig_join_date: getVal('orig_join_date_input', 'orig_join_date_input'),
         full_name: name,
         address: address,
-        pincode: (document.getElementsByName('pincode')[0].value || "").trim(),
-        dob: document.getElementsByName('dob')[0].value,
-        parent_name: (document.getElementsByName('parent_name')[0].value || "").trim(),
-        parent_occ: (document.getElementsByName('parent_occ')[0].value || "").trim(),
-        parent_mobile: (document.getElementsByName('parent_mobile')[0].value || "").trim(),
+        pincode: getVal('pincode'),
+        dob: getVal('dob'),
+        parent_name: getVal('parent_name'),
+        parent_occ: getVal('parent_occ'),
+        parent_mobile: getVal('parent_mobile'),
         student_mobile: phone,
-        education: (document.getElementsByName('education')[0].value || "").trim(),
-        college: (document.getElementsByName('college')[0].value || "").trim(),
-        purpose: (document.getElementsByName('purpose')[0].value || "").trim(),
-        id_type: document.getElementsByName('id_type')[0].value,
-        id_no: (document.getElementsByName('id_no')[0].value || "").trim(),
+        education: getVal('education'),
+        college: getVal('college'),
+        purpose: getVal('purpose'),
+        id_type: getVal('id_type'),
+        id_no: getVal('id_no'),
         time_slot: batch,
-        duration: document.getElementById('form_duration').value,
-        start_date: document.getElementById('startDate').value,
-        total_amount: document.getElementById('fee_total').innerText,
+        duration: getVal('duration', 'form_duration'),
+        start_date: getVal('start_date', 'startDate'),
+        total_amount: (document.getElementById('fee_total')?.innerText || "0").trim(),
         staff_user: currentLoggedUser,
         photo_base64: currentPhotoBase64,
         existing_photo_url: existingPhotoUrl
@@ -801,7 +815,7 @@ async function saveToSheet() {
             saveBtn.style.backgroundColor = "#16a34a";
             saveBtn.disabled = false;
 
-            alert("Request sent! Admission_Data शीट आणि Drive फोटो फोल्डर तपासा.");
+            alert("Request sent! Admission_Data शीट तपासा.");
         }, 2500);
     } catch (err) {
         saveBtn.innerHTML = "💾 Save Data";
@@ -810,6 +824,7 @@ async function saveToSheet() {
         alert("Error saving data: " + err.message);
     }
 }
+
 
 function clearFullForm() {
     document.getElementById('admissionForm').reset();
