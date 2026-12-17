@@ -761,58 +761,51 @@ function saveToSheet() {
     saveBtn.disabled = true;
     saveBtn.innerText = "⏳ Saving...";
 
-    fetch(googleScriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-    })
-    .then(r => r.json())
-    .then(res => {
+    const iframeName = "saveFrame_" + new Date().getTime();
+    const iframe = document.createElement("iframe");
+    iframe.name = iframeName;
+    iframe.style.display = "none";
+    document.body.appendChild(iframe);
+
+    const postForm = document.createElement("form");
+    postForm.method = "POST";
+    postForm.action = googleScriptUrl;
+    postForm.target = iframeName;
+    postForm.style.display = "none";
+
+    const inputEl = document.createElement("input");
+    inputEl.type = "hidden";
+    inputEl.name = "payload";
+    inputEl.value = JSON.stringify(payload);
+    postForm.appendChild(inputEl);
+
+    document.body.appendChild(postForm);
+
+    const doneTimer = setTimeout(() => {
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
+        cleanup();
+        alert("Save request sent. कृपया Google Sheet (Admission_Data आणि Settings) मध्ये नोंद झाली का ते तपासा.");
+    }, 6000);
 
-        if (res && res.result === "success") {
-            isDataSavedSuccessfully = true;
+    function cleanup() {
+        clearTimeout(doneTimer);
+        if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
+        setTimeout(() => {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1000);
+    }
 
-            document.getElementById('displayRegNo').innerText = res.regNo;
-            document.getElementById('displayReceiptNoTop').innerText = res.receiptNo;
-            document.getElementById('displayOrigJoinDate').innerText = res.origJoinDate;
-
-            document.getElementById('displayReceiptNo').innerText = res.receiptNo;
-            document.getElementById('rcpt_reg_no').innerText = res.regNo;
-            document.getElementById('rcpt_time').innerText = form.time_slot.value;
-            document.getElementById('rcpt_name').innerText = form.full_name.value.trim();
-
-            document.getElementById('id-card-box').classList.remove('hidden');
-            document.getElementById('card_display_name').innerText = form.full_name.value.trim();
-            document.getElementById('card_display_phone').innerText = form.student_mobile.value.trim();
-            document.getElementById('card_display_address').innerText = form.address.value.trim();
-            document.getElementById('card_display_reg_no').innerText = res.regNo;
-            document.getElementById('card_display_batch').innerText = form.time_slot.value;
-
-            const qrContainer = document.getElementById('card_qrcode');
-            qrContainer.innerHTML = "";
-            new QRCode(qrContainer, {
-                text: res.regNo,
-                width: 120,
-                height: 120
-            });
-
-            document.getElementById('downloadFormBtn').classList.remove('hidden');
-            document.getElementById('downloadReceiptBtn').classList.remove('hidden');
-            document.getElementById('downloadIdCardBtn').classList.remove('hidden');
-
-            alert(`Saved! Reg No: ${res.regNo} | Receipt No: ${res.receiptNo}`);
-        } else {
-            alert("Save failed: " + (res && res.message ? res.message : "Unknown error"));
-        }
-    })
-    .catch(err => {
+    iframe.onload = function () {
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
-        alert("Network error while saving: " + err.message);
-    });
+        cleanup();
+        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
+    };
+
+    postForm.submit();
 }
+
 
 function clearFullForm() {
     document.getElementById('admissionForm').reset();
