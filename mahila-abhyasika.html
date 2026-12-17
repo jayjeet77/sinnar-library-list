@@ -789,11 +789,11 @@ function saveToSheet() {
 
     document.body.appendChild(postForm);
 
-    const doneTimer = setTimeout(() => {
+        const doneTimer = setTimeout(() => {
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
         cleanup();
-        alert("Data submitted! कृपया Admission_Data शीटमध्ये पूर्ण माहिती भरली गेली का ते तपासा.");
+        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
     }, 6000);
 
     function cleanup() {
@@ -813,26 +813,6 @@ function saveToSheet() {
 
     postForm.submit();
 }
-
-
-    function cleanup() {
-        clearTimeout(doneTimer);
-        if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
-        setTimeout(() => {
-            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        }, 1000);
-    }
-
-    iframe.onload = function () {
-        saveBtn.disabled = false;
-        saveBtn.innerText = "💾 Save Data";
-        cleanup();
-        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
-    };
-
-    postForm.submit();
-
-
 
 function clearFullForm() {
     document.getElementById('admissionForm').reset();
@@ -857,6 +837,7 @@ function clearFullForm() {
     document.getElementById('startDate').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     calculateFees();
 }
+
 
 function generateFormPDF() {
     const el = document.getElementById('capture-area');
