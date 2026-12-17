@@ -497,7 +497,6 @@
 </div>
 
 <script>
-// ⚠️ इथे तुमची नवीन Deploy केलेली Web App URL पेस्ट करा
 const googleScriptUrl = "https://script.google.com/macros/s/AKfycbxC92NF7zKPx-IjeO1GeP_j5sd0kjBNOT6J6RB5-7XRregABIBrFCvGr9OoW6nbiPF3/exec";
 
 var currentLoggedUser = "";
@@ -522,6 +521,13 @@ document.addEventListener("DOMContentLoaded", function () {
     calculateFees();
 });
 
+function formatDDMMYYYY(dateObj) {
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const y = dateObj.getFullYear();
+    return `${d}/${m}/${y}`;
+}
+
 function calculateFees() {
     const durationInput = document.getElementById('form_duration');
     const duration = parseInt(durationInput ? durationInput.value : 0) || 0;
@@ -545,49 +551,17 @@ function calculateFees() {
     const startDateVal = document.getElementById('startDate').value;
     if (startDateVal && duration > 0) {
         const parts = startDateVal.split("-");
-        const sYear = parseInt(parts[0], 10);
-        const sMonth = parseInt(parts[1], 10) - 1;
-        const sDay = parseInt(parts[2], 10);
+        const startObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const expiryObj = new Date(startObj.getFullYear(), startObj.getMonth() + duration, 0);
 
-        const expiryDate = new Date(sYear, sMonth + duration, 0);
-        const eDay = String(expiryDate.getDate()).padStart(2, '0');
-        const eMonth = String(expiryDate.getMonth() + 1).padStart(2, '0');
-        const eYear = expiryDate.getFullYear();
+        const fromStr = formatDDMMYYYY(startObj);
+        const toStr = formatDDMMYYYY(expiryObj);
 
-        const fromFormatted = `${String(sDay).padStart(2, '0')}/${String(sMonth + 1).padStart(2, '0')}/${sYear}`;
-        const toFormatted = `${eDay}/${eMonth}/${eYear}`;
-
-        document.getElementById('displayToDate').innerText = toFormatted;
-        document.getElementById('rcpt_period').innerText = `From ${fromFormatted} to ${toFormatted}`;
+        document.getElementById('displayToDate').innerText = toStr;
+        document.getElementById('rcpt_period').innerText = `From ${fromStr} to ${toStr}`;
     } else {
         document.getElementById('displayToDate').innerText = "____/____/______";
         document.getElementById('rcpt_period').innerText = "From ___ to ___";
-    }
-}
-
-function previewImage(input) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const img = new Image();
-            img.onload = function () {
-                const canvas = document.createElement("canvas");
-                const maxW = 600;
-                const scale = img.width > maxW ? (maxW / img.width) : 1;
-                canvas.width = Math.round(img.width * scale);
-                canvas.height = Math.round(img.height * scale);
-                const ctx = canvas.getContext("2d");
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.7);
-                document.getElementById('photoPreview').innerHTML =
-                    `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
-                document.getElementById('cardPhotoPreview').innerHTML =
-                    `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(input.files[0]);
     }
 }
 
@@ -607,7 +581,7 @@ function staffLogin() {
         delete window[cbName];
         if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
         alert("Login timeout: New version deploy केला आहे का ते तपासा.");
-    }, 10000);
+    }, 15000);
 
     window[cbName] = function (res) {
         clearTimeout(timer);
@@ -616,9 +590,13 @@ function staffLogin() {
 
         if (res && res.status === "success") {
             currentLoggedUser = res.staffName || u;
-            document.getElementById('loginSection').classList.add('hidden');
-            document.getElementById('staffControls').classList.remove('hidden');
-            document.getElementById('welcomeMsg').innerText = "Staff: " + currentLoggedUser;
+            const loginSec = document.getElementById('loginSection');
+            const controlsSec = document.getElementById('Controls');
+            const welcomeEl = document.getElementById('welcomeMsg');
+
+            if (loginSec) loginSec.classList.add('hidden');
+            if (controlsSec) controlsSec.classList.remove('hidden');
+            if (welcomeEl) welcomeEl.innerText = "Staff: " + currentLoggedUser;
         } else {
             alert((res && res.message) ? res.message : "Invalid login credentials");
         }
@@ -635,213 +613,206 @@ function staffLogin() {
     document.body.appendChild(scriptEl);
 }
 
-
 function logout() {
     currentLoggedUser = "";
-    document.getElementById('staffControls').classList.add('hidden');
-    document.getElementById('loginSection').classList.remove('hidden');
     document.getElementById('username').value = "";
     document.getElementById('password').value = "";
+    document.getElementById('Controls').classList.add('hidden');
+    document.getElementById('loginSection').classList.remove('hidden');
+}
+
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            currentPhotoBase64 = e.target.result;
+            document.getElementById('photoPreview').innerHTML = `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
+            document.getElementById('cardPhotoPreview').innerHTML = `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
 }
 
 function searchMember() {
-    const regNo = document.getElementById('searchRegNo').value.trim();
-    if (!regNo) {
+    const regInput = document.getElementById('searchRegNo').value.trim();
+    if (!regInput) {
         alert("Please enter Registration No (e.g. SIN-0001)");
         return;
     }
 
     const cbName = "searchCb_" + new Date().getTime();
-    window[cbName] = function (res) {
+    const scriptEl = document.createElement("script");
+
+    const timer = setTimeout(() => {
         delete window[cbName];
-        if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        alert("Search timeout");
+    }, 15000);
+
+    window[cbName] = function (res) {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
 
         if (res && res.result === "found" && res.data) {
             const d = res.data;
+            const form = document.getElementById('admissionForm');
+
+            form.full_name.value = d.fullName || "";
+            form.address.value = d.address || "";
+            form.dob.value = d.dob || "";
+            form.parent_name.value = d.parentName || "";
+            form.parent_occ.value = d.parentOcc || "";
+            form.parent_mobile.value = d.parentMobile || "";
+            form.student_mobile.value = d.studentMobile || "";
+            form.education.value = d.education || "";
+            form.college.value = d.college || "";
+            form.purpose.value = d.purpose || "";
+            form.id_type.value = d.idType || "Aadhar Card";
+            form.id_no.value = d.idNo || "";
+            if (d.timeSlot) form.time_slot.value = d.timeSlot;
+
             document.getElementById('is_renewal').value = "true";
             document.getElementById('reg_no_input').value = d.regNo || "";
             document.getElementById('orig_join_date_input').value = d.originalJoinDate || "";
-
-            document.getElementsByName('full_name')[0].value = d.fullName || "";
-            document.getElementsByName('address')[0].value = d.address || "";
-            if (d.dob) document.getElementsByName('dob')[0].value = d.dob;
-            document.getElementsByName('parent_name')[0].value = d.parentName || "";
-            document.getElementsByName('parent_occ')[0].value = d.parentOcc || "";
-            document.getElementsByName('parent_mobile')[0].value = d.parentMobile || "";
-            document.getElementsByName('student_mobile')[0].value = d.studentMobile || "";
-            document.getElementsByName('education')[0].value = d.education || "";
-            document.getElementsByName('college')[0].value = d.college || "";
-            document.getElementsByName('purpose')[0].value = d.purpose || "";
-            if (d.idType) document.getElementsByName('id_type')[0].value = d.idType;
-            document.getElementsByName('id_no')[0].value = d.idNo || "";
-            if (d.timeSlot) document.getElementsByName('time_slot')[0].value = d.timeSlot;
-
             document.getElementById('displayRegNo').innerText = d.regNo || "________";
             document.getElementById('displayOrigJoinDate').innerText = d.originalJoinDate || "________";
-            document.getElementById('rcpt_reg_no').innerText = d.regNo || "";
-            document.getElementById('card_display_reg_no').innerText = d.regNo || "-------";
 
             existingPhotoUrl = d.photoUrl || "";
+            currentPhotoBase64 = "";
             if (existingPhotoUrl) {
-                document.getElementById('photoPreview').innerHTML =
-                    `<span class="text-[10px] text-green-700 font-bold p-1">Photo on File (Renewal)</span>`;
-                document.getElementById('cardPhotoPreview').innerHTML =
-                    `<span class="text-[10px] text-green-700 font-bold text-center p-1">Photo on File</span>`;
+                document.getElementById('photoPreview').innerHTML = `<img src="${existingPhotoUrl}" class="w-full h-full object-cover">`;
+                document.getElementById('cardPhotoPreview').innerHTML = `<img src="${existingPhotoUrl}" class="w-full h-full object-cover">`;
             }
 
-            renderHistoryTable(res.history || []);
+            const tbody = document.getElementById('historyTableBody');
+            if (Array.isArray(res.history) && res.history.length > 0) {
+                tbody.innerHTML = res.history.map((item, idx) => `
+                    <tr>
+                        <td class="p-1">${idx + 1}</td>
+                        <td class="p-1">${item.date || ""}</td>
+                        <td class="p-1">${item.duration || ""}</td>
+                        <td class="p-1">${item.receiptNo || ""}</td>
+                        <td class="p-1">${item.amount || ""}</td>
+                    </tr>
+                `).join("");
+            } else {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-2 text-center text-gray-400 italic text-xs">No history records found</td></tr>`;
+            }
+
             calculateFees();
-            alert("Member loaded for Renewal: " + (d.fullName || d.regNo));
+            alert("Member found: " + (d.fullName || d.regNo));
         } else {
-            alert("Member not found for: " + regNo);
+            alert("Member not found");
         }
     };
 
-    const scriptEl = document.createElement("script");
-    scriptEl.src = `${googleScriptUrl}?action=search&regNo=${encodeURIComponent(regNo)}&callback=${cbName}`;
+    scriptEl.onerror = function () {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        alert("Search error");
+    };
+
+    scriptEl.src = `${googleScriptUrl}?action=search&regNo=${encodeURIComponent(regInput)}&callback=${cbName}`;
     document.body.appendChild(scriptEl);
 }
 
-function renderHistoryTable(historyList) {
-    const tbody = document.getElementById('historyTableBody');
-    if (!historyList || historyList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-2 text-center text-gray-400 italic text-xs">No history records found</td></tr>`;
+function saveToSheet() {
+    if (!currentLoggedUser) {
+        alert("Please login first");
         return;
     }
 
-    tbody.innerHTML = historyList.map((item, idx) => `
-        <tr>
-            <td class="p-1">${idx + 1}</td>
-            <td class="p-1">${item.date || ""}</td>
-            <td class="p-1">${item.duration || ""}</td>
-            <td class="p-1">${item.receiptNo || ""}</td>
-            <td class="p-1">${item.amount || ""}</td>
-        </tr>
-    `).join("");
-}
-
-function getVal(nameAttr, idAttr = "") {
-    const byName = document.getElementsByName(nameAttr);
-    if (byName && byName.length > 0 && byName[0].value !== undefined && byName[0].value !== "") {
-        return byName[0].value.toString().trim();
-    }
-    if (idAttr) {
-        const byId = document.getElementById(idAttr);
-        if (byId && byId.value !== undefined) {
-            return byId.value.toString().trim();
-        }
-    }
-    return "";
-}
-
-async function saveToSheet() {
     const form = document.getElementById('admissionForm');
-    if (!form.checkValidity()) {
-        form.reportValidity();
+    if (!form.full_name.value.trim() || !form.form_duration.value) {
+        alert("Please fill Full Name and Duration");
         return;
     }
-
-    const saveBtn = document.getElementById('saveBtn');
-    saveBtn.innerHTML = "⏳ Saving & Uploading Photo...";
-    saveBtn.disabled = true;
-
-    const name = getVal('full_name');
-    const phone = getVal('student_mobile');
-    const address = getVal('address');
-    const batch = getVal('time_slot');
 
     const payload = {
         action: "saveData",
         is_renewal: document.getElementById('is_renewal').value === "true",
-        reg_no: getVal('reg_no_input', 'reg_no_input'),
-        orig_join_date: getVal('orig_join_date_input', 'orig_join_date_input'),
-        full_name: name,
-        address: address,
-        pincode: getVal('pincode'),
-        dob: getVal('dob'),
-        parent_name: getVal('parent_name'),
-        parent_occ: getVal('parent_occ'),
-        parent_mobile: getVal('parent_mobile'),
-        student_mobile: phone,
-        education: getVal('education'),
-        college: getVal('college'),
-        purpose: getVal('purpose'),
-        id_type: getVal('id_type'),
-        id_no: getVal('id_no'),
-        time_slot: batch,
-        duration: getVal('duration', 'form_duration'),
-        start_date: getVal('start_date', 'startDate'),
-        total_amount: (document.getElementById('fee_total')?.innerText || "0").trim(),
+        reg_no: document.getElementById('reg_no_input').value,
+        orig_join_date: document.getElementById('orig_join_date_input').value,
+        full_name: form.full_name.value.trim(),
+        address: form.address.value.trim(),
+        pincode: form.pincode.value.trim(),
+        dob: form.dob.value,
+        parent_name: form.parent_name.value.trim(),
+        parent_occ: form.parent_occ.value.trim(),
+        parent_mobile: form.parent_mobile.value.trim(),
+        student_mobile: form.student_mobile.value.trim(),
+        education: form.education.value.trim(),
+        college: form.college.value.trim(),
+        purpose: form.purpose.value.trim(),
+        id_type: form.id_type.value,
+        id_no: form.id_no.value.trim(),
+        time_slot: form.time_slot.value,
+        duration: Number(form.form_duration.value),
+        start_date: form.startDate.value,
+        total_amount: Number(document.getElementById('fee_total').innerText) || 0,
         staff_user: currentLoggedUser,
         photo_base64: currentPhotoBase64,
         existing_photo_url: existingPhotoUrl
     };
 
-    try {
-        let iframe = document.getElementById("hiddenSaveFrame");
-        if (!iframe) {
-            iframe = document.createElement("iframe");
-            iframe.name = "hiddenSaveFrame";
-            iframe.id = "hiddenSaveFrame";
-            iframe.style.display = "none";
-            document.body.appendChild(iframe);
-        }
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.innerText = "⏳ Saving...";
 
-        const postForm = document.createElement("form");
-        postForm.method = "POST";
-        postForm.action = googleScriptUrl;
-        postForm.target = "hiddenSaveFrame";
-        postForm.style.display = "none";
+    fetch(googleScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(res => {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
 
-        const inputData = document.createElement("input");
-        inputData.type = "hidden";
-        inputData.name = "payload";
-        inputData.value = JSON.stringify(payload);
-        postForm.appendChild(inputData);
-
-        document.body.appendChild(postForm);
-        postForm.submit();
-        document.body.removeChild(postForm);
-
-        setTimeout(() => {
+        if (res && res.result === "success") {
             isDataSavedSuccessfully = true;
-            document.getElementById('card_display_name').innerText = name;
-            document.getElementById('card_display_phone').innerText = phone;
-            document.getElementById('card_display_address').innerText = address;
-            document.getElementById('card_display_batch').innerText = batch;
-            document.getElementById('rcpt_name').innerText = name;
-            document.getElementById('rcpt_time').innerText = batch;
+
+            document.getElementById('displayRegNo').innerText = res.regNo;
+            document.getElementById('displayReceiptNoTop').innerText = res.receiptNo;
+            document.getElementById('displayOrigJoinDate').innerText = res.origJoinDate;
+
+            document.getElementById('displayReceiptNo').innerText = res.receiptNo;
+            document.getElementById('rcpt_reg_no').innerText = res.regNo;
+            document.getElementById('rcpt_time').innerText = form.time_slot.value;
+            document.getElementById('rcpt_name').innerText = form.full_name.value.trim();
+
+            document.getElementById('id-card-box').classList.remove('hidden');
+            document.getElementById('card_display_name').innerText = form.full_name.value.trim();
+            document.getElementById('card_display_phone').innerText = form.student_mobile.value.trim();
+            document.getElementById('card_display_address').innerText = form.address.value.trim();
+            document.getElementById('card_display_reg_no').innerText = res.regNo;
+            document.getElementById('card_display_batch').innerText = form.time_slot.value;
 
             const qrContainer = document.getElementById('card_qrcode');
             qrContainer.innerHTML = "";
-            if (typeof QRCode !== "undefined") {
-                new QRCode(qrContainer, {
-                    text: `${name} | ${phone} | ${batch}`,
-                    width: 120,
-                    height: 120
-                });
-            }
+            new QRCode(qrContainer, {
+                text: res.regNo,
+                width: 120,
+                height: 120
+            });
 
             document.getElementById('downloadFormBtn').classList.remove('hidden');
             document.getElementById('downloadReceiptBtn').classList.remove('hidden');
             document.getElementById('downloadIdCardBtn').classList.remove('hidden');
-            document.getElementById('receipt-capture-area').classList.remove('no-print');
-            document.getElementById('id-card-box').classList.remove('hidden');
 
-            saveBtn.innerHTML = "✅ Saved (Check Sheet)";
-            saveBtn.style.backgroundColor = "#16a34a";
-            saveBtn.disabled = false;
-
-            alert("Request sent! Admission_Data शीट तपासा.");
-        }, 2500);
-    } catch (err) {
-        saveBtn.innerHTML = "💾 Save Data";
-        saveBtn.style.backgroundColor = "";
+            alert(`Saved! Reg No: ${res.regNo} | Receipt No: ${res.receiptNo}`);
+        } else {
+            alert("Save failed: " + (res && res.message ? res.message : "Unknown error"));
+        }
+    })
+    .catch(err => {
         saveBtn.disabled = false;
-        alert("Error saving data: " + err.message);
-    }
+        saveBtn.innerText = "💾 Save Data";
+        alert("Network error while saving: " + err.message);
+    });
 }
-
 
 function clearFullForm() {
     document.getElementById('admissionForm').reset();
@@ -852,64 +823,52 @@ function clearFullForm() {
     existingPhotoUrl = "";
     isDataSavedSuccessfully = false;
 
-    const today = new Date();
-    const day = String(today.getDate()).padStart(2, '0');
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const year = today.getFullYear();
-    document.getElementById('startDate').value = `${year}-${month}-${day}`;
-
     document.getElementById('photoPreview').innerHTML = "Affix Photo Here";
     document.getElementById('cardPhotoPreview').innerHTML = `<span class="text-gray-400 text-xs font-bold">Photo</span>`;
     document.getElementById('displayRegNo').innerText = "________";
     document.getElementById('displayReceiptNoTop').innerText = "________";
     document.getElementById('displayOrigJoinDate').innerText = "________";
-    document.getElementById('displayReceiptNo').innerText = "";
-    document.getElementById('rcpt_reg_no').innerText = "";
-    document.getElementById('rcpt_name').innerText = "";
-    document.getElementById('rcpt_time').innerText = "";
+    document.getElementById('id-card-box').classList.add('hidden');
+    document.getElementById('downloadFormBtn').classList.add('hidden');
+    document.getElementById('downloadReceiptBtn').classList.add('hidden');
+    document.getElementById('downloadIdCardBtn').classList.add('hidden');
 
-    const saveBtn = document.getElementById('saveBtn');
-    saveBtn.innerHTML = "💾 Save Data";
-    saveBtn.style.backgroundColor = "";
-    saveBtn.disabled = false;
-
-    renderHistoryTable([]);
+    const today = new Date();
+    document.getElementById('startDate').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     calculateFees();
 }
 
 function generateFormPDF() {
-    const element = document.getElementById('capture-area');
-    html2pdf().set({
+    const el = document.getElementById('capture-area');
+    html2pdf().from(el).set({
         margin: 0,
-        filename: 'Admission_Form.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
+        filename: (document.getElementById('displayRegNo').innerText || 'Admission_Form') + '.pdf',
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(element).save();
+    }).save();
 }
 
 function generateReceiptPDF() {
-    const element = document.getElementById('receipt-capture-area');
-    html2pdf().set({
+    const el = document.querySelector('#receipt-capture-area .receipt-page');
+    html2pdf().from(el).set({
         margin: 0,
-        filename: 'Fee_Receipt.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
+        filename: (document.getElementById('displayReceiptNo').innerText || 'Fee_Receipt') + '.pdf',
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'mm', format: 'a5', orientation: 'portrait' }
-    }).from(element).save();
+    }).save();
 }
 
 function generateIdCardPDF() {
-    const element = document.getElementById('id-card-box');
-    html2pdf().set({
+    const el = document.getElementById('id-card-box');
+    html2pdf().from(el).set({
         margin: 5,
-        filename: 'Digital_ID_Card.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
+        filename: (document.getElementById('card_display_reg_no').innerText || 'ID_Card') + '_ID.pdf',
         html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(element).save();
+        jsPDF: { unit: 'mm', format: 'a6', orientation: 'portrait' }
+    }).save();
 }
 </script>
+
 
 
 </body>
