@@ -718,6 +718,7 @@ function searchMember() {
     document.body.appendChild(scriptEl);
 }
 
+
 function saveToSheet() {
     if (!currentLoggedUser) {
         alert("Please login first");
@@ -725,8 +726,12 @@ function saveToSheet() {
     }
 
     const form = document.getElementById('admissionForm');
+
     const getVal = (name, id) => {
-        const el = (name && form && form[name]) ? form[name] : (id ? document.getElementById(id) : null);
+        const el = (name && form && form[name])
+            ? form[name]
+            : (id ? document.getElementById(id) : null);
+
         return el ? String(el.value || "").trim() : "";
     };
 
@@ -766,10 +771,17 @@ function saveToSheet() {
     };
 
     const saveBtn = document.getElementById('saveBtn');
+
+    if (!saveBtn) {
+        alert("Save button not found.");
+        return;
+    }
+
     saveBtn.disabled = true;
     saveBtn.innerText = "⏳ Saving...";
 
     const iframeName = "saveFrame_" + new Date().getTime();
+
     const iframe = document.createElement("iframe");
     iframe.name = iframeName;
     iframe.style.display = "none";
@@ -785,36 +797,90 @@ function saveToSheet() {
     inputEl.type = "hidden";
     inputEl.name = "payload";
     inputEl.value = JSON.stringify(payload);
-    postForm.appendChild(inputEl);
 
+    postForm.appendChild(inputEl);
     document.body.appendChild(postForm);
 
-        const doneTimer = setTimeout(() => {
-        saveBtn.disabled = false;
-        saveBtn.innerText = "💾 Save Data";
-        cleanup();
-        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
-            clearFullForm();
-    }, 6000);
+    let responseReceived = false;
 
     function cleanup() {
-        clearTimeout(doneTimer);
-        if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
-        setTimeout(() => {
-            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        }, 1000);
+        window.removeEventListener("message", handleSaveResponse);
+
+        if (postForm.parentNode) {
+            postForm.parentNode.removeChild(postForm);
+        }
+
+        if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+        }
     }
 
-    iframe.onload = function () {
+    function handleSaveResponse(event) {
+
+        if (event.source !== iframe.contentWindow) return;
+
+        const message = event.data;
+
+        if (!message || message.type !== "STUDY_ROOM_SAVE_RESPONSE") {
+            return;
+        }
+
+        responseReceived = true;
+        clearTimeout(timeoutId);
+        cleanup();
+
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
-        cleanup();
-        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
-        clearFullForm();
-    };
+
+        const result = message.payload;
+
+        if (result && result.result === "success") {
+
+            if (currentPhotoBase64 && !result.photoUrl) {
+                alert(
+                    "Admission saved, but Photo URL was not returned.\n" +
+                    "कृपया Admission_Data शीट तपासा."
+                );
+                return;
+            }
+
+            alert(
+                "Admission saved successfully!\n\n" +
+                "Registration No: " + result.regNo + "\n" +
+                "Receipt No: " + result.receiptNo +
+                (result.photoUrl ? "\nPhoto uploaded successfully." : "")
+            );
+
+            clearFullForm();
+
+        } else {
+
+            alert(
+                "Save failed!\n\n" +
+                (result && result.message
+                    ? result.message
+                    : "Unknown server error") +
+                "\n\nतुमची माहिती फॉर्ममध्ये सुरक्षित आहे."
+            );
+        }
+    }
+
+    window.addEventListener("message", handleSaveResponse);
+
+    const timeoutId = setTimeout(function () {
+
+        if (responseReceived) return;
+
+        alert(
+            "Server response मिळण्यास विलंब होत आहे.\n\n" +
+            "कृपया पुन्हा Save करू नका. Admission_Data शीट आणि Drive तपासल्याशिवाय दुसरा प्रयत्न करू नका."
+        );
+
+    }, 120000);
 
     postForm.submit();
 }
+
 
 function clearFullForm() {
     document.getElementById('admissionForm').reset();
