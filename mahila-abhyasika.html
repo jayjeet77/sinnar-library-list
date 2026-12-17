@@ -794,6 +794,7 @@ function saveToSheet() {
         saveBtn.innerText = "💾 Save Data";
         cleanup();
         alert("Data submitted! कृपया Admission_Data शीट तपासा.");
+            clearFullForm();
     }, 6000);
 
     function cleanup() {
@@ -809,6 +810,7 @@ function saveToSheet() {
         saveBtn.innerText = "💾 Save Data";
         cleanup();
         alert("Data submitted! कृपया Admission_Data शीट तपासा.");
+        clearFullForm();
     };
 
     postForm.submit();
