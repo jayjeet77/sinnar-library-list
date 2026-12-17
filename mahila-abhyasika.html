@@ -725,7 +725,15 @@ function saveToSheet() {
     }
 
     const form = document.getElementById('admissionForm');
-    if (!form.full_name.value.trim() || !form.form_duration.value) {
+    const getVal = (name, id) => {
+        const el = (name && form && form[name]) ? form[name] : (id ? document.getElementById(id) : null);
+        return el ? String(el.value || "").trim() : "";
+    };
+
+    const fullName = getVal("full_name", "full_name");
+    const durationVal = getVal("duration", "form_duration");
+
+    if (!fullName || !durationVal) {
         alert("Please fill Full Name and Duration");
         return;
     }
@@ -733,24 +741,24 @@ function saveToSheet() {
     const payload = {
         action: "saveData",
         is_renewal: document.getElementById('is_renewal').value === "true",
-        reg_no: document.getElementById('reg_no_input').value,
-        orig_join_date: document.getElementById('orig_join_date_input').value,
-        full_name: form.full_name.value.trim(),
-        address: form.address.value.trim(),
-        pincode: form.pincode.value.trim(),
-        dob: form.dob.value,
-        parent_name: form.parent_name.value.trim(),
-        parent_occ: form.parent_occ.value.trim(),
-        parent_mobile: form.parent_mobile.value.trim(),
-        student_mobile: form.student_mobile.value.trim(),
-        education: form.education.value.trim(),
-        college: form.college.value.trim(),
-        purpose: form.purpose.value.trim(),
-        id_type: form.id_type.value,
-        id_no: form.id_no.value.trim(),
-        time_slot: form.time_slot.value,
-        duration: Number(form.form_duration.value),
-        start_date: form.startDate.value,
+        reg_no: getVal("reg_no_input", "reg_no_input"),
+        orig_join_date: getVal("orig_join_date_input", "orig_join_date_input"),
+        full_name: fullName,
+        address: getVal("address", "address"),
+        pincode: getVal("pincode", "pincode"),
+        dob: getVal("dob", "dob"),
+        parent_name: getVal("parent_name", "parent_name"),
+        parent_occ: getVal("parent_occ", "parent_occ"),
+        parent_mobile: getVal("parent_mobile", "parent_mobile"),
+        student_mobile: getVal("student_mobile", "student_mobile"),
+        education: getVal("education", "education"),
+        college: getVal("college", "college"),
+        purpose: getVal("purpose", "purpose"),
+        id_type: getVal("id_type", "id_type"),
+        id_no: getVal("id_no", "id_no"),
+        time_slot: getVal("time_slot", "time_slot"),
+        duration: Number(durationVal) || 1,
+        start_date: getVal("start_date", "startDate"),
         total_amount: Number(document.getElementById('fee_total').innerText) || 0,
         staff_user: currentLoggedUser,
         photo_base64: currentPhotoBase64,
@@ -785,8 +793,27 @@ function saveToSheet() {
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
         cleanup();
-        alert("Save request sent. कृपया Google Sheet (Admission_Data आणि Settings) मध्ये नोंद झाली का ते तपासा.");
+        alert("Data submitted! कृपया Admission_Data शीटमध्ये पूर्ण माहिती भरली गेली का ते तपासा.");
     }, 6000);
+
+    function cleanup() {
+        clearTimeout(doneTimer);
+        if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
+        setTimeout(() => {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1000);
+    }
+
+    iframe.onload = function () {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+        cleanup();
+        alert("Data submitted! कृपया Admission_Data शीट तपासा.");
+    };
+
+    postForm.submit();
+}
+
 
     function cleanup() {
         clearTimeout(doneTimer);
