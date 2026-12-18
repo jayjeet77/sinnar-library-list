@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; color: #000; margin: 0; }
         
         .a4-container { width: 210mm; margin: 0 auto; }
@@ -719,6 +719,8 @@ function searchMember() {
 }
 
 let lastSavedSnapshot = null;
+let pendingAttempt = { sig: "", requestId: "" };
+let saveInFlight = false;
 
 function setDownloadButtonsState(enabled) {
     ['downloadFormBtn', 'downloadReceiptBtn', 'downloadIdCardBtn'].forEach(id => {
@@ -730,28 +732,43 @@ function setDownloadButtonsState(enabled) {
 }
 
 function populateSavedOutputs(snapshot, result) {
-    const regNo = result.regNo || "";
-    const receiptNo = result.receiptNo || "";
-    const photoSrc = result.photoUrl || snapshot.photoBase64 || "";
+    const regNo = String(result.regNo || "");
+    const receiptNo = String(result.receiptNo || "");
+    const origJoin = String(result.originalJoinDate || snapshot.origJoinDate || "");
+    // Prefer the local base64 photo: it never taints the canvas used by html2pdf.
+    const photoSrc = snapshot.photoBase64 || result.photoUrl || snapshot.existingPhotoUrl || "";
+    const form = document.getElementById('admissionForm');
 
-    lastSavedSnapshot = {
-        ...snapshot,
-        regNo,
-        receiptNo,
+    lastSavedSnapshot = Object.assign({}, snapshot, {
+        regNo: regNo,
+        receiptNo: receiptNo,
         photoUrl: result.photoUrl || ""
-    };
+    });
     isDataSavedSuccessfully = true;
+
+    // clearFullForm() emptied the form; refill it from the snapshot so "Download Form" is not blank.
+    const values = snapshot.formValues || {};
+    Object.keys(values).forEach(name => {
+        const el = form.elements[name];
+        if (el) el.value = values[name];
+    });
+    document.getElementById('is_renewal').value = snapshot.isRenewal ? "true" : "false";
+    document.getElementById('reg_no_input').value = regNo;
+    document.getElementById('orig_join_date_input').value = origJoin;
+    calculateFees();
+
+    if (snapshot.historyHtml) {
+        document.getElementById('historyTableBody').innerHTML = snapshot.historyHtml;
+    }
 
     document.getElementById('displayRegNo').innerText = regNo || "________";
     document.getElementById('displayReceiptNoTop').innerText = receiptNo || "________";
-    if (snapshot.origJoinDate) {
-        document.getElementById('displayOrigJoinDate').innerText = snapshot.origJoinDate;
-    }
+    document.getElementById('displayOrigJoinDate').innerText = origJoin || "________";
 
     document.getElementById('displayReceiptNo').innerText = receiptNo;
     document.getElementById('rcpt_reg_no').innerText = regNo;
-    document.getElementById('rcpt_name').innerText = snapshot.fullName;
-    document.getElementById('rcpt_time').innerText = snapshot.timeSlot;
+    document.getElementById('rcpt_name').innerText = snapshot.fullName || "";
+    document.getElementById('rcpt_time').innerText = snapshot.timeSlot || "";
     document.getElementById('rcpt_fee_adm').innerText = snapshot.feeAdm;
     document.getElementById('rcpt_fee_id').innerText = snapshot.feeId;
     document.getElementById('rcpt_fee_monthly').innerText = snapshot.feeMonthly;
@@ -774,7 +791,7 @@ function populateSavedOutputs(snapshot, result) {
     if (qrEl && typeof QRCode !== "undefined") {
         qrEl.innerHTML = "";
         new QRCode(qrEl, {
-            text: JSON.stringify({ regNo, receiptNo, name: snapshot.fullName }),
+            text: JSON.stringify({ regNo: regNo, receiptNo: receiptNo, name: snapshot.fullName }),
             width: 120,
             height: 120
         });
@@ -785,46 +802,35 @@ function populateSavedOutputs(snapshot, result) {
 
 
 function saveToSheet() {
+    if (saveInFlight) return;
+
     if (!currentLoggedUser) {
         alert("Please login first");
         return;
     }
 
     const form = document.getElementById('admissionForm');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearBtn = document.getElementById('clearFormBtn');
+
+    if (!form || !saveBtn) {
+        alert("Form or Save button not found.");
+        return;
+    }
+
+    if (typeof form.reportValidity === "function" && !form.reportValidity()) {
+        return;
+    }
 
     const getVal = (name, id) => {
-        const el = (name && form && form[name])
-            ? form[name]
+        const el = (name && form.elements[name])
+            ? form.elements[name]
             : (id ? document.getElementById(id) : null);
-
         return el ? String(el.value || "").trim() : "";
     };
 
-    const fullName = getVal("full_name", "full_name");
-    const durationVal = getVal("duration", "form_duration");
-
-    if (!fullName || !durationVal) {
-        alert("Please fill Full Name and Duration");
-        return;
-    }
-
-    const saveBtn = document.getElementById('saveBtn');
-
-    if (!saveBtn) {
-        alert("Save button not found.");
-        return;
-    }
-
-    const requestId = "SAVE_" + Date.now() + "_" +
-        Math.random().toString(36).substring(2, 10);
-
-    const payload = {
-        action: "saveData",
-        requestId: requestId,
-        is_renewal: document.getElementById('is_renewal').value === "true",
-        reg_no: getVal("reg_no_input", "reg_no_input"),
-        orig_join_date: getVal("orig_join_date_input", "orig_join_date_input"),
-        full_name: fullName,
+    const fields = {
+        full_name: getVal("full_name", "full_name"),
         address: getVal("address", "address"),
         pincode: getVal("pincode", "pincode"),
         dob: getVal("dob", "dob"),
@@ -838,21 +844,54 @@ function saveToSheet() {
         id_type: getVal("id_type", "id_type"),
         id_no: getVal("id_no", "id_no"),
         time_slot: getVal("time_slot", "time_slot"),
-        duration: Number(durationVal) || 1,
-        start_date: getVal("start_date", "startDate"),
+        duration: getVal("duration", "form_duration"),
+        start_date: getVal("start_date", "startDate")
+    };
+
+    if (!fields.full_name || !fields.duration) {
+        alert("Please fill Full Name and Duration");
+        return;
+    }
+
+    const isRenewal = document.getElementById('is_renewal').value === "true";
+    const origJoinDate = getVal("orig_join_date_input", "orig_join_date_input");
+
+    const payloadBody = Object.assign({}, fields, {
+        is_renewal: isRenewal,
+        reg_no: getVal("reg_no_input", "reg_no_input"),
+        orig_join_date: origJoinDate,
+        duration: Number(fields.duration) || 1,
         total_amount: Number(document.getElementById('fee_total').innerText) || 0,
         staff_user: currentLoggedUser,
         photo_base64: currentPhotoBase64,
         existing_photo_url: existingPhotoUrl
+    });
+
+    // Same form data after a timeout => same requestId, so the server can never create a duplicate row.
+    const hashStr = s => {
+        let h = 5381;
+        for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+        return s.length + ":" + h;
     };
+    const sig = hashStr(JSON.stringify(payloadBody));
+    const requestId = (pendingAttempt.sig === sig && pendingAttempt.requestId)
+        ? pendingAttempt.requestId
+        : "SAVE_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
+    pendingAttempt = { sig: sig, requestId: requestId };
+
+    const payload = Object.assign({ action: "saveData", requestId: requestId }, payloadBody);
 
     const snapshot = {
-        fullName: fullName,
-        address: payload.address,
-        studentMobile: payload.student_mobile,
-        timeSlot: payload.time_slot,
-        origJoinDate: payload.orig_join_date,
+        fullName: fields.full_name,
+        address: fields.address,
+        studentMobile: fields.student_mobile,
+        timeSlot: fields.time_slot,
+        origJoinDate: origJoinDate,
+        isRenewal: isRenewal,
         photoBase64: currentPhotoBase64,
+        existingPhotoUrl: existingPhotoUrl,
+        formValues: Object.assign({}, fields),
+        historyHtml: document.getElementById('historyTableBody').innerHTML,
         feeAdm: document.getElementById('fee_adm').innerText,
         feeId: document.getElementById('fee_id').innerText,
         feeMonthly: document.getElementById('fee_monthly').innerText,
@@ -860,11 +899,17 @@ function saveToSheet() {
         periodText: document.getElementById('rcpt_period').innerText
     };
 
+    saveInFlight = true;
     saveBtn.disabled = true;
     saveBtn.innerText = "⏳ Saving...";
+    if (clearBtn) clearBtn.disabled = true;
+    setDownloadButtonsState(false);
+
+    const FIRST_POLL_MS = 3000;
+    const POLL_EVERY_MS = 2000;
+    const DEADLINE_MS = 120000;
 
     const iframeName = "saveFrame_" + requestId;
-
     const iframe = document.createElement("iframe");
     iframe.name = iframeName;
     iframe.style.display = "none";
@@ -880,70 +925,93 @@ function saveToSheet() {
     inputEl.type = "hidden";
     inputEl.name = "payload";
     inputEl.value = JSON.stringify(payload);
-
     postForm.appendChild(inputEl);
     document.body.appendChild(postForm);
 
     let settled = false;
-    let timeoutId;
-    let pollTimerId;
-    let pollAttempts = 0;
+    let pollTimerId = null;
+    let deadlineId = null;
+    let pollCount = 0;
+    let activeScript = null;
+
+    const isGoogleOrigin = origin => {
+        try {
+            const h = new URL(origin).hostname;
+            return h === "script.google.com" || h === "googleusercontent.com" || h.endsWith(".googleusercontent.com");
+        } catch (e) {
+            return false;
+        }
+    };
 
     function cleanup() {
         window.removeEventListener("message", handleSaveResponse);
-        clearTimeout(timeoutId);
         clearTimeout(pollTimerId);
-
-        if (postForm.parentNode) {
-            postForm.parentNode.removeChild(postForm);
-        }
-
-        if (iframe.parentNode) {
-            iframe.parentNode.removeChild(iframe);
-        }
+        clearTimeout(deadlineId);
+        if (activeScript && activeScript.parentNode) activeScript.parentNode.removeChild(activeScript);
+        if (postForm.parentNode) postForm.parentNode.removeChild(postForm);
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     }
 
-    function applyResult(result) {
+    function finishFailure(message, keepRequestId) {
         if (settled) return;
         settled = true;
         cleanup();
+        saveInFlight = false;
+        if (!keepRequestId) pendingAttempt = { sig: "", requestId: "" };
 
-        if (result && result.result === "success" && result.regNo && result.receiptNo) {
-            let successMessage =
-                "Admission saved successfully!\n\n" +
-                "Registration No: " + result.regNo + "\n" +
-                "Receipt No: " + result.receiptNo;
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+        if (clearBtn) clearBtn.disabled = false;
+        setDownloadButtonsState(false);
 
-            if (result.photoUrl) {
-                successMessage += "\nPhoto uploaded successfully.";
-            } else if (currentPhotoBase64) {
-                successMessage += "\n\nAdmission saved, but photo upload failed.";
-            }
-
-            alert(successMessage);
-             clearFullForm();
-            populateSavedOutputs(snapshot, result);
-           
-            isDataSavedSuccessfully = true;
-            document.getElementById('id-card-box').classList.remove('hidden');
-            setDownloadButtonsState(true);
-
-            saveBtn.disabled = true;
-            saveBtn.innerText = "✅ Saved";
-        } else {
-            saveBtn.disabled = false;
-            saveBtn.innerText = "💾 Save Data";
-            setDownloadButtonsState(false);
-
-            alert(
-                "Save failed!\n\n" +
-                ((result && result.message) || "Unknown server error") +
-                "\n\nतुमची माहिती फॉर्ममध्ये सुरक्षित आहे."
-            );
-        }
+        setTimeout(function () {
+            alert("Save failed!\n\n" + message + "\n\nतुमची माहिती फॉर्ममध्ये सुरक्षित आहे.");
+        }, 50);
     }
 
+    function finishSuccess(result) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        saveInFlight = false;
+        pendingAttempt = { sig: "", requestId: "" };
+        if (clearBtn) clearBtn.disabled = false;
+
+        let successMessage =
+            "Admission saved successfully!\n\n" +
+            "Registration No: " + result.regNo + "\n" +
+            "Receipt No: " + result.receiptNo;
+        if (result.photoUrl) {
+            successMessage += "\nPhoto uploaded successfully.";
+        } else if (snapshot.photoBase64) {
+            successMessage += "\n\nAdmission saved, but photo upload failed.";
+        }
+
+        clearFullForm();
+        populateSavedOutputs(snapshot, result);
+        setDownloadButtonsState(true);
+
+        saveBtn.disabled = true;
+        saveBtn.innerText = "✅ Saved";
+
+        setTimeout(function () { alert(successMessage); }, 50);
+    }
+
+    function applyResult(res) {
+        if (settled || !res) return;
+        if (res.result === "success" && res.regNo && res.receiptNo) {
+            finishSuccess(res);
+        } else if (res.result === "success") {
+            finishFailure("Server did not return Registration No / Receipt No.", true);
+        } else if (res.result === "error") {
+            finishFailure(res.message || "Unknown server error", false);
+        }
+        // "pending" or anything else: keep waiting
+    }
+
+    // Channel 1: the Apps Script HtmlService page inside the iframe posts the result to window.top.
     function handleSaveResponse(event) {
+        if (!isGoogleOrigin(event.origin)) return;
         const message = event.data;
         if (!message ||
             message.type !== "STUDY_ROOM_SAVE_RESPONSE" ||
@@ -954,90 +1022,115 @@ function saveToSheet() {
         applyResult(message.payload);
     }
 
+    // Channel 2: JSONP polling of saveStatus (needs the JAVASCRIPT mime type on the server).
     function pollSaveStatus() {
         if (settled) return;
-        pollAttempts++;
+        pollCount++;
 
-        const cbName = "saveStatusCb_" + Date.now() + "_" + pollAttempts;
+        const cbName = "saveStatusCb_" + Date.now() + "_" + pollCount;
         const scriptEl = document.createElement("script");
+        activeScript = scriptEl;
+        let done = false;
+
+        const next = function () {
+            if (!settled) pollTimerId = setTimeout(pollSaveStatus, POLL_EVERY_MS);
+        };
+        const dispose = function () {
+            done = true;
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        };
 
         window[cbName] = function (res) {
-            delete window[cbName];
-            if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+            if (done) return;
+            dispose();
             if (settled) return;
-
-            if (res && (res.result === "success" || res.result === "error")) {
-                applyResult(res);
-            } else if (pollAttempts < 6) {
-                pollTimerId = setTimeout(pollSaveStatus, 1500);
-            } else {
-                settled = true;
-                cleanup();
-                saveBtn.disabled = false;
-                saveBtn.innerText = "💾 Save Data";
-                setDownloadButtonsState(false);
-                alert("डेटा शीटमध्ये सेव्ह झाला असावा, पण पडताळणी पूर्ण झाली नाही. कृपया शीट तपासा.");
+            if (res && res.requestId && res.requestId !== requestId) {
+                next();
+                return;
             }
+            applyResult(res);
+            next();
         };
-
         scriptEl.onerror = function () {
-            delete window[cbName];
-            if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
-            if (!settled && pollAttempts < 6) {
-                pollTimerId = setTimeout(pollSaveStatus, 1500);
-            }
+            if (done) return;
+            dispose();
+            next();
+        };
+        scriptEl.onload = function () {
+            // If the callback did not run (HTML error page etc.), treat it as a miss and poll again.
+            setTimeout(function () {
+                if (done) return;
+                dispose();
+                next();
+            }, 0);
         };
 
-        scriptEl.src = `${googleScriptUrl}?action=saveStatus&requestId=${encodeURIComponent(requestId)}&callback=${cbName}`;
+        scriptEl.src = googleScriptUrl +
+            "?action=saveStatus" +
+            "&requestId=" + encodeURIComponent(requestId) +
+            "&callback=" + cbName +
+            "&_=" + Date.now();
         document.body.appendChild(scriptEl);
     }
 
     window.addEventListener("message", handleSaveResponse);
+    pollTimerId = setTimeout(pollSaveStatus, FIRST_POLL_MS);
 
-    iframe.addEventListener("load", function () {
-        if (settled) return;
-        clearTimeout(pollTimerId);
-        pollTimerId = setTimeout(pollSaveStatus, 1200);
-    });
-
-    timeoutId = setTimeout(function () {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        saveBtn.disabled = false;
-        saveBtn.innerText = "💾 Save Data";
-        setDownloadButtonsState(false);
-        alert("Server response मिळाला नाही. कृपया Admission_Data शीट तपासल्याशिवाय पुन्हा Save करू नका.");
-    }, 120000);
+    deadlineId = setTimeout(function () {
+        finishFailure(
+            "Server कडून पुष्टी मिळाली नाही.\n" +
+            "Admission_Data शीट तपासा. फॉर्ममध्ये काहीही बदल न करता पुन्हा Save केल्यास duplicate entry होणार नाही.",
+            true
+        );
+    }, DEADLINE_MS);
 
     postForm.submit();
 }
 
 
 function clearFullForm() {
+    if (saveInFlight) {
+        alert("Save सुरू आहे, कृपया थोडा वेळ थांबा.");
+        return;
+    }
+
     document.getElementById('admissionForm').reset();
     document.getElementById('is_renewal').value = "false";
     document.getElementById('reg_no_input').value = "";
     document.getElementById('orig_join_date_input').value = "";
+    const searchEl = document.getElementById('searchRegNo');
+    if (searchEl) searchEl.value = "";
+
     currentPhotoBase64 = "";
     existingPhotoUrl = "";
     isDataSavedSuccessfully = false;
     lastSavedSnapshot = null;
+    pendingAttempt = { sig: "", requestId: "" };
 
     document.getElementById('photoPreview').innerHTML = "Affix Photo Here";
     document.getElementById('cardPhotoPreview').innerHTML = `<span class="text-gray-400 text-xs font-bold">Photo</span>`;
     document.getElementById('displayRegNo').innerText = "________";
     document.getElementById('displayReceiptNoTop').innerText = "________";
     document.getElementById('displayOrigJoinDate').innerText = "________";
-    document.getElementById('id-card-box').classList.add('hidden');
+    document.getElementById('historyTableBody').innerHTML =
+        `<tr><td colspan="5" class="p-2 text-center text-gray-400 italic text-xs">No history records found</td></tr>`;
 
-    if (typeof setDownloadButtonsState === "function") {
-        setDownloadButtonsState(false);
-    } else {
-        document.getElementById('downloadFormBtn').classList.add('hidden');
-        document.getElementById('downloadReceiptBtn').classList.add('hidden');
-        document.getElementById('downloadIdCardBtn').classList.add('hidden');
-    }
+    document.getElementById('displayReceiptNo').innerText = "";
+    document.getElementById('rcpt_reg_no').innerText = "";
+    document.getElementById('rcpt_name').innerText = "";
+    document.getElementById('rcpt_time').innerText = "";
+
+    document.getElementById('card_display_name').innerText = "----------";
+    document.getElementById('card_display_phone').innerText = "----------";
+    document.getElementById('card_display_address').innerText = "----------";
+    document.getElementById('card_display_reg_no').innerText = "-------";
+    document.getElementById('card_display_batch').innerText = "----------";
+    const qrEl = document.getElementById('card_qrcode');
+    if (qrEl) qrEl.innerHTML = "";
+
+    document.getElementById('id-card-box').classList.add('hidden');
+    setDownloadButtonsState(false);
 
     const saveBtn = document.getElementById('saveBtn');
     if (saveBtn) {
@@ -1046,7 +1139,8 @@ function clearFullForm() {
     }
 
     const today = new Date();
-    document.getElementById('startDate').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    document.getElementById('startDate').value =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     calculateFees();
 }
 
