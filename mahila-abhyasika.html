@@ -921,9 +921,9 @@ function saveToSheet() {
             }
 
             alert(successMessage);
-
+             clearFullForm();
             populateSavedOutputs(snapshot, result);
-            clearFullForm();
+           
             isDataSavedSuccessfully = true;
             document.getElementById('id-card-box').classList.remove('hidden');
             setDownloadButtonsState(true);
