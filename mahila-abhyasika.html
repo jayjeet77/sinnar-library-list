@@ -870,11 +870,14 @@ function saveToSheet() {
     postForm.appendChild(inputEl);
     document.body.appendChild(postForm);
 
-    let responseReceived = false;
+       let responseReceived = false;
     let timeoutId;
+    let fallbackTimerId;
 
     function cleanup() {
         window.removeEventListener("message", handleSaveResponse);
+        clearTimeout(timeoutId);
+        clearTimeout(fallbackTimerId);
 
         if (postForm.parentNode) {
             postForm.parentNode.removeChild(postForm);
@@ -896,15 +899,11 @@ function saveToSheet() {
         }
 
         responseReceived = true;
-        clearTimeout(timeoutId);
         cleanup();
-
-        saveBtn.disabled = false;
-        saveBtn.innerText = "💾 Save Data";
 
         const result = message.payload;
 
-      if (result.result === "success") {
+        if (result.result === "success") {
             const snapshot = {
                 fullName: fullName,
                 address: payload.address,
@@ -918,6 +917,7 @@ function saveToSheet() {
                 feeTotal: document.getElementById('fee_total').innerText,
                 periodText: document.getElementById('rcpt_period').innerText
             };
+
             let successMessage =
                 "Admission saved successfully!\n\n" +
                 "Registration No: " + result.regNo + "\n" +
@@ -931,9 +931,20 @@ function saveToSheet() {
             }
 
             alert(successMessage);
-            clearFullForm();
 
+            populateSavedOutputs(snapshot, result);
+            clearFullForm();
+            isDataSavedSuccessfully = true;
+            document.getElementById('id-card-box').classList.remove('hidden');
+            setDownloadButtonsState(true);
+
+            saveBtn.disabled = true;
+            saveBtn.innerText = "✅ Saved";
         } else {
+            saveBtn.disabled = false;
+            saveBtn.innerText = "💾 Save Data";
+            setDownloadButtonsState(false);
+
             alert(
                 "Save failed!\n\n" +
                 (result.message || "Unknown server error") +
@@ -943,10 +954,6 @@ function saveToSheet() {
     }
 
     window.addEventListener("message", handleSaveResponse);
-    let fallbackTimerId;
-
-    // cleanup() मध्ये ही ओळ जोडा:
-    clearTimeout(fallbackTimerId);
 
     function finishWithoutMessage() {
         if (responseReceived) return;
@@ -962,6 +969,7 @@ function saveToSheet() {
             "कृपया Admission_Data शीटमध्ये नोंद व Photo_URL तपासा."
         );
         clearFullForm();
+        setDownloadButtonsState(false);
     }
 
     iframe.addEventListener("load", function () {
@@ -977,6 +985,7 @@ function saveToSheet() {
 
         saveBtn.disabled = false;
         saveBtn.innerText = "💾 Save Data";
+        setDownloadButtonsState(false);
 
         alert(
             "Server response मिळाला नाही.\n\n" +
@@ -985,7 +994,7 @@ function saveToSheet() {
     }, 120000);
 
     postForm.submit();
-}
+
 
 
 function clearFullForm() {
