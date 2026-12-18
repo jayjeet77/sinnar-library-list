@@ -719,6 +719,7 @@ function searchMember() {
 }
 
 
+
 function saveToSheet() {
     if (!currentLoggedUser) {
         alert("Please login first");
@@ -743,8 +744,19 @@ function saveToSheet() {
         return;
     }
 
+    const saveBtn = document.getElementById('saveBtn');
+
+    if (!saveBtn) {
+        alert("Save button not found.");
+        return;
+    }
+
+    const requestId = "SAVE_" + Date.now() + "_" +
+        Math.random().toString(36).substring(2, 10);
+
     const payload = {
         action: "saveData",
+        requestId: requestId,
         is_renewal: document.getElementById('is_renewal').value === "true",
         reg_no: getVal("reg_no_input", "reg_no_input"),
         orig_join_date: getVal("orig_join_date_input", "orig_join_date_input"),
@@ -770,17 +782,10 @@ function saveToSheet() {
         existing_photo_url: existingPhotoUrl
     };
 
-    const saveBtn = document.getElementById('saveBtn');
-
-    if (!saveBtn) {
-        alert("Save button not found.");
-        return;
-    }
-
     saveBtn.disabled = true;
     saveBtn.innerText = "⏳ Saving...";
 
-    const iframeName = "saveFrame_" + new Date().getTime();
+    const iframeName = "saveFrame_" + requestId;
 
     const iframe = document.createElement("iframe");
     iframe.name = iframeName;
@@ -802,6 +807,7 @@ function saveToSheet() {
     document.body.appendChild(postForm);
 
     let responseReceived = false;
+    let timeoutId;
 
     function cleanup() {
         window.removeEventListener("message", handleSaveResponse);
@@ -816,12 +822,12 @@ function saveToSheet() {
     }
 
     function handleSaveResponse(event) {
-
-        if (event.source !== iframe.contentWindow) return;
-
         const message = event.data;
 
-        if (!message || message.type !== "STUDY_ROOM_SAVE_RESPONSE") {
+        if (!message ||
+            message.type !== "STUDY_ROOM_SAVE_RESPONSE" ||
+            !message.payload ||
+            message.payload.requestId !== requestId) {
             return;
         }
 
@@ -834,32 +840,26 @@ function saveToSheet() {
 
         const result = message.payload;
 
-        if (result && result.result === "success") {
-
-            if (currentPhotoBase64 && !result.photoUrl) {
-                alert(
-                    "Admission saved, but Photo URL was not returned.\n" +
-                    "कृपया Admission_Data शीट तपासा."
-                );
-                return;
-            }
-
-            alert(
+        if (result.result === "success") {
+            let successMessage =
                 "Admission saved successfully!\n\n" +
                 "Registration No: " + result.regNo + "\n" +
-                "Receipt No: " + result.receiptNo +
-                (result.photoUrl ? "\nPhoto uploaded successfully." : "")
-            );
+                "Receipt No: " + result.receiptNo;
 
+            if (result.photoUrl) {
+                successMessage += "\nPhoto uploaded successfully.";
+            } else if (currentPhotoBase64) {
+                successMessage +=
+                    "\n\nAdmission saved, but photo upload failed.";
+            }
+
+            alert(successMessage);
             clearFullForm();
 
         } else {
-
             alert(
                 "Save failed!\n\n" +
-                (result && result.message
-                    ? result.message
-                    : "Unknown server error") +
+                (result.message || "Unknown server error") +
                 "\n\nतुमची माहिती फॉर्ममध्ये सुरक्षित आहे."
             );
         }
@@ -867,15 +867,18 @@ function saveToSheet() {
 
     window.addEventListener("message", handleSaveResponse);
 
-    const timeoutId = setTimeout(function () {
-
+    timeoutId = setTimeout(function () {
         if (responseReceived) return;
 
-        alert(
-            "Server response मिळण्यास विलंब होत आहे.\n\n" +
-            "कृपया पुन्हा Save करू नका. Admission_Data शीट आणि Drive तपासल्याशिवाय दुसरा प्रयत्न करू नका."
-        );
+        cleanup();
 
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+
+        alert(
+            "Server response मिळाला नाही.\n\n" +
+            "कृपया Admission_Data शीट तपासल्याशिवाय पुन्हा Save करू नका."
+        );
     }, 120000);
 
     postForm.submit();
