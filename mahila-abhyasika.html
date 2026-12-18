@@ -718,6 +718,70 @@ function searchMember() {
     document.body.appendChild(scriptEl);
 }
 
+let lastSavedSnapshot = null;
+
+function setDownloadButtonsState(enabled) {
+    ['downloadFormBtn', 'downloadReceiptBtn', 'downloadIdCardBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.classList.toggle('hidden', !enabled);
+        btn.disabled = !enabled;
+    });
+}
+
+function populateSavedOutputs(snapshot, result) {
+    const regNo = result.regNo || "";
+    const receiptNo = result.receiptNo || "";
+    const photoSrc = result.photoUrl || snapshot.photoBase64 || "";
+
+    lastSavedSnapshot = {
+        ...snapshot,
+        regNo,
+        receiptNo,
+        photoUrl: result.photoUrl || ""
+    };
+    isDataSavedSuccessfully = true;
+
+    document.getElementById('displayRegNo').innerText = regNo || "________";
+    document.getElementById('displayReceiptNoTop').innerText = receiptNo || "________";
+    if (snapshot.origJoinDate) {
+        document.getElementById('displayOrigJoinDate').innerText = snapshot.origJoinDate;
+    }
+
+    document.getElementById('displayReceiptNo').innerText = receiptNo;
+    document.getElementById('rcpt_reg_no').innerText = regNo;
+    document.getElementById('rcpt_name').innerText = snapshot.fullName;
+    document.getElementById('rcpt_time').innerText = snapshot.timeSlot;
+    document.getElementById('rcpt_fee_adm').innerText = snapshot.feeAdm;
+    document.getElementById('rcpt_fee_id').innerText = snapshot.feeId;
+    document.getElementById('rcpt_fee_monthly').innerText = snapshot.feeMonthly;
+    document.getElementById('rcpt_fee_total').innerText = snapshot.feeTotal;
+    document.getElementById('rcpt_period').innerText = snapshot.periodText;
+
+    document.getElementById('card_display_name').innerText = snapshot.fullName || "----------";
+    document.getElementById('card_display_phone').innerText = snapshot.studentMobile || "----------";
+    document.getElementById('card_display_address').innerText = snapshot.address || "----------";
+    document.getElementById('card_display_reg_no').innerText = regNo || "-------";
+    document.getElementById('card_display_batch').innerText = snapshot.timeSlot || "----------";
+
+    if (photoSrc) {
+        const imgHtml = `<img src="${photoSrc}" class="w-full h-full object-cover">`;
+        document.getElementById('photoPreview').innerHTML = imgHtml;
+        document.getElementById('cardPhotoPreview').innerHTML = imgHtml;
+    }
+
+    const qrEl = document.getElementById('card_qrcode');
+    if (qrEl && typeof QRCode !== "undefined") {
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, {
+            text: JSON.stringify({ regNo, receiptNo, name: snapshot.fullName }),
+            width: 120,
+            height: 120
+        });
+    }
+
+    document.getElementById('id-card-box').classList.remove('hidden');
+}
 
 
 function saveToSheet() {
@@ -840,7 +904,20 @@ function saveToSheet() {
 
         const result = message.payload;
 
-        if (result.result === "success") {
+      if (result.result === "success") {
+            const snapshot = {
+                fullName: fullName,
+                address: payload.address,
+                studentMobile: payload.student_mobile,
+                timeSlot: payload.time_slot,
+                origJoinDate: payload.orig_join_date,
+                photoBase64: currentPhotoBase64,
+                feeAdm: document.getElementById('fee_adm').innerText,
+                feeId: document.getElementById('fee_id').innerText,
+                feeMonthly: document.getElementById('fee_monthly').innerText,
+                feeTotal: document.getElementById('fee_total').innerText,
+                periodText: document.getElementById('rcpt_period').innerText
+            };
             let successMessage =
                 "Admission saved successfully!\n\n" +
                 "Registration No: " + result.regNo + "\n" +
@@ -866,6 +943,32 @@ function saveToSheet() {
     }
 
     window.addEventListener("message", handleSaveResponse);
+    let fallbackTimerId;
+
+    // cleanup() मध्ये ही ओळ जोडा:
+    clearTimeout(fallbackTimerId);
+
+    function finishWithoutMessage() {
+        if (responseReceived) return;
+
+        responseReceived = true;
+        cleanup();
+
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+
+        alert(
+            "Admission save प्रक्रिया पूर्ण झाली असावी.\n\n" +
+            "कृपया Admission_Data शीटमध्ये नोंद व Photo_URL तपासा."
+        );
+        clearFullForm();
+    }
+
+    iframe.addEventListener("load", function () {
+        if (responseReceived) return;
+        clearTimeout(fallbackTimerId);
+        fallbackTimerId = setTimeout(finishWithoutMessage, 2500);
+    });
 
     timeoutId = setTimeout(function () {
         if (responseReceived) return;
@@ -893,6 +996,7 @@ function clearFullForm() {
     currentPhotoBase64 = "";
     existingPhotoUrl = "";
     isDataSavedSuccessfully = false;
+    lastSavedSnapshot = null;
 
     document.getElementById('photoPreview').innerHTML = "Affix Photo Here";
     document.getElementById('cardPhotoPreview').innerHTML = `<span class="text-gray-400 text-xs font-bold">Photo</span>`;
@@ -900,14 +1004,26 @@ function clearFullForm() {
     document.getElementById('displayReceiptNoTop').innerText = "________";
     document.getElementById('displayOrigJoinDate').innerText = "________";
     document.getElementById('id-card-box').classList.add('hidden');
-    document.getElementById('downloadFormBtn').classList.add('hidden');
-    document.getElementById('downloadReceiptBtn').classList.add('hidden');
-    document.getElementById('downloadIdCardBtn').classList.add('hidden');
+
+    if (typeof setDownloadButtonsState === "function") {
+        setDownloadButtonsState(false);
+    } else {
+        document.getElementById('downloadFormBtn').classList.add('hidden');
+        document.getElementById('downloadReceiptBtn').classList.add('hidden');
+        document.getElementById('downloadIdCardBtn').classList.add('hidden');
+    }
+
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+    }
 
     const today = new Date();
     document.getElementById('startDate').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     calculateFees();
 }
+
 
 
 function generateFormPDF() {
