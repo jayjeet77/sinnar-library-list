@@ -1019,6 +1019,7 @@ function saveToSheet() {
             message.payload.requestId !== requestId) {
             return;
         }
+         console.log("SAVE_MSG", event.origin, event.data);
         applyResult(message.payload);
     }
 
@@ -1044,6 +1045,7 @@ function saveToSheet() {
         window[cbName] = function (res) {
             if (done) return;
             dispose();
+            console.log("SAVE_POLL", pollCount, res);
             if (settled) return;
             if (res && res.requestId && res.requestId !== requestId) {
                 next();
@@ -1084,7 +1086,7 @@ function saveToSheet() {
             true
         );
     }, DEADLINE_MS);
-
+console.log("SAVE_START", { requestId, fullName: fields.full_name });
     postForm.submit();
 }
 
