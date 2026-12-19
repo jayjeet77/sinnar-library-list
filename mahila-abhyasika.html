@@ -905,9 +905,9 @@ function saveToSheet() {
     if (clearBtn) clearBtn.disabled = true;
     setDownloadButtonsState(false);
 
-    const FIRST_POLL_MS = 1500;
-    const POLL_EVERY_MS = 1500;
-    const DEADLINE_MS = 180000;
+    const FIRST_POLL_MS = 700;
+    const POLL_EVERY_MS = 900;
+    const DEADLINE_MS = 90000;
 
     const iframeName = "saveFrame_" + requestId;
     const iframe = document.createElement("iframe");
@@ -999,14 +999,17 @@ function saveToSheet() {
 
     function applyResult(res) {
         if (settled || !res) return;
-        if (res.result === "success" && res.regNo && res.receiptNo) {
-            finishSuccess(res);
-        } else if (res.result === "success") {
-            finishFailure("Server did not return Registration No / Receipt No.", true);
-        } else if (res.result === "error") {
-            finishFailure(res.message || "Unknown server error", false);
+
+        // Support both the direct Apps Script response and a wrapped response.
+        const result = (res.payload && typeof res.payload === "object") ? res.payload : res;
+        if (result.result === "success" && result.regNo && result.receiptNo) {
+            finishSuccess(result);
+        } else if (result.result === "success") {
+            finishFailure("Admission was saved, but Registration No / Receipt No was not returned. कृपया Sheet तपासा.", true);
+        } else if (result.result === "error") {
+            finishFailure(result.message || "Unknown server error", false);
         }
-        // "pending" or anything else: keep waiting
+        // pending: keep polling; all other malformed responses are retried.
     }
 
     // Channel 1: the Apps Script HtmlService page inside the iframe posts the result to window.top.
@@ -1019,7 +1022,6 @@ function saveToSheet() {
             message.payload.requestId !== requestId) {
             return;
         }
-         console.log("SAVE_MSG", event.origin, event.data);
         applyResult(message.payload);
     }
 
@@ -1045,7 +1047,6 @@ function saveToSheet() {
         window[cbName] = function (res) {
             if (done) return;
             dispose();
-            console.log("SAVE_POLL", pollCount, res);
             if (settled) return;
             if (res && res.requestId && res.requestId !== requestId) {
                 next();
@@ -1080,13 +1081,20 @@ function saveToSheet() {
     pollTimerId = setTimeout(pollSaveStatus, FIRST_POLL_MS);
 
     deadlineId = setTimeout(function () {
-        finishFailure(
-            "Server कडून पुष्टी मिळाली नाही.\n" +
-            "Admission_Data शीट तपासा. फॉर्ममध्ये काहीही बदल न करता पुन्हा Save केल्यास duplicate entry होणार नाही.",
-            true
-        );
+        // One final status check before reporting a timeout.
+        if (settled) return;
+        pollSaveStatus();
+        setTimeout(function () {
+            if (!settled) {
+                finishFailure(
+                    "नोंद Sheet मध्ये झाली असू शकते; पण सर्व्हरकडून पुष्टी वेळेत मिळाली नाही.\n" +
+                    "Admission_Data शीट तपासा. फॉर्ममध्ये बदल न करता पुन्हा Save केल्यास त्याच request ची duplicate entry टाळली जाईल.",
+                    true
+                );
+            }
+        }, 2500);
     }, DEADLINE_MS);
-console.log("SAVE_START", { requestId, fullName: fields.full_name });
+
     postForm.submit();
 }
 
