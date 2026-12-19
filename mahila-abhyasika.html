@@ -162,7 +162,7 @@
 <body>
 
 <div class="no-print p-2 bg-slate-800 text-white flex flex-wrap gap-4 items-center justify-between shadow-md">
-    <button onclick="window.location.href='-portal.html';" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded text-sm font-bold transition-all shadow-sm">✕ Exit</button>
+    <button onclick="window.location.href='staff-portal.html';" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded text-sm font-bold transition-all shadow-sm">✕ Exit</button>
     <div class="flex items-center gap-2">
         <div id="loginSection" class="flex gap-2 items-center">
             <label class="text-[10px] text-slate-400 uppercase tracking-wider font-bold"> Login:</label>
@@ -171,7 +171,7 @@
             <button onclick="staffLogin()" class="bg-blue-500 hover:bg-blue-600 px-4 py-1 rounded text-sm font-bold">Login</button>
         </div>
         
-        <div id="Controls" class="hidden flex flex-wrap gap-2 items-center">
+        <div id="staffControls" class="hidden flex flex-wrap gap-2 items-center">
             <span id="welcomeMsg" class="text-yellow-400 text-sm font-bold border-r border-slate-600 pr-3"></span>
             
             <div class="bg-slate-700 p-1 rounded flex gap-1 items-center">
@@ -591,7 +591,7 @@ function staffLogin() {
         if (res && res.status === "success") {
             currentLoggedUser = res.staffName || u;
             const loginSec = document.getElementById('loginSection');
-            const controlsSec = document.getElementById('Controls');
+            const controlsSec = document.getElementById('staffControls');
             const welcomeEl = document.getElementById('welcomeMsg');
 
             if (loginSec) loginSec.classList.add('hidden');
@@ -617,7 +617,7 @@ function logout() {
     currentLoggedUser = "";
     document.getElementById('username').value = "";
     document.getElementById('password').value = "";
-    document.getElementById('Controls').classList.add('hidden');
+    document.getElementById('staffControls').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
 }
 
@@ -734,7 +734,7 @@ function setDownloadButtonsState(enabled) {
 function populateSavedOutputs(snapshot, result) {
     const regNo = String(result.regNo || "");
     const receiptNo = String(result.receiptNo || "");
-    const origJoin = String(result.originalJoinDate || snapshot.origJoinDate || "");
+    const origJoin = String(result.origJoinDate || snapshot.origJoinDate || "");
     // Prefer the local base64 photo: it never taints the canvas used by html2pdf.
     const photoSrc = snapshot.photoBase64 || result.photoUrl || snapshot.existingPhotoUrl || "";
     const form = document.getElementById('admissionForm');
@@ -905,9 +905,9 @@ function saveToSheet() {
     if (clearBtn) clearBtn.disabled = true;
     setDownloadButtonsState(false);
 
-    const FIRST_POLL_MS = 3000;
-    const POLL_EVERY_MS = 2000;
-    const DEADLINE_MS = 120000;
+    const FIRST_POLL_MS = 1500;
+    const POLL_EVERY_MS = 1500;
+    const DEADLINE_MS = 180000;
 
     const iframeName = "saveFrame_" + requestId;
     const iframe = document.createElement("iframe");
