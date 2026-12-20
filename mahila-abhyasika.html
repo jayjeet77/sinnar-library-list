@@ -1200,10 +1200,9 @@ function generateFormPDF() {
             format: 'a4',
             orientation: 'portrait'
         },
-        pagebreak: {
-            mode: ['css', 'legacy'],
-            avoid: ['.a4-page']
-        }
+       pagebreak: {
+    mode: ['css']
+}
     }).from(el).save();
 }
 
