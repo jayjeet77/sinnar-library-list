@@ -232,7 +232,7 @@
         }
 
         function fetchTodayRecords() {
-            fetch(googleScriptUrl)
+            fetch(googleScriptUrl + "?action=todayLogs")
             .then(res => res.json())
             .then(response => {
                 if(response.status === "SUCCESS") {
