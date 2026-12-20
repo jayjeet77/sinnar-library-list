@@ -236,7 +236,7 @@
             .then(res => res.json())
             .then(response => {
                 if(response.status === "SUCCESS") {
-                    updateDashboardCounts(response.girlsCount);
+                   updateDashboardCounts(response.girlsCount, response.totalLogsCount);
                     renderLogTable(response.logs);
                     resetStatusCard("⏱️", "स्कॅनर रेडी आहे...", "नवीन आयडी कार्ड स्कॅन करण्याची प्रतीक्षा आहे.", "bg-slate-900", "border-slate-800");
                 }
@@ -317,10 +317,11 @@
             });
         }
 
-        function updateDashboardCounts(count) {
-            document.getElementById("girlsCountNumber").innerText = count;
-            document.getElementById("totalLogsCount").innerText = "एकूण रेकॉर्ड: " + count;
-        }
+        function updateDashboardCounts(girlsCount, totalLogsCount) {
+          document.getElementById("girlsCountNumber").innerText = girlsCount;
+          document.getElementById("totalLogsCount").innerText =
+            "एकूण रेकॉर्ड: " + totalLogsCount;
+            }
 
         function renderLogTable(logs) {
             let tbody = document.getElementById("liveLogTableBody");
