@@ -157,6 +157,32 @@
             font-size: 11px;
             font-weight: 500;
         }
+        /* PDF FORM PAGE FIX */
+#capture-area .a4-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    box-sizing: border-box !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+}
+
+#capture-area .pdf-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
+}
+
+#capture-area .a4-page:not(.pdf-page-break) {
+    break-before: auto !important;
+    page-break-before: auto !important;
+}
+
+/* ID CARD SIZE FIX */
+.id-card-vertical {
+    width: 340px;
+    height: 520px;
+    box-sizing: border-box;
+}
     </style>
 </head>
 <body>
@@ -197,7 +223,7 @@
 
     <div id="capture-area" style="width: 210mm; margin: 0 auto; background: white;">
         
-        <div class="a4-page" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box; page-break-after: always;">
+        <div class="a4-page pdf-page-break" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
             <div class="outer-border">
                 <div class="inner-border">
                     <div class="flex justify-between items-center border-b-2 border-black pb-2 mb-3">
@@ -332,7 +358,7 @@
             </div>
         </div>
 
-        <div class="a4-page" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box; page-break-before: always;">
+        <div class="a4-page" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
             <div class="outer-border">
                 <div class="inner-border">
                     <h2 class="text-center font-bold text-sm bg-black text-white py-1 rounded mb-3 uppercase tracking-wider">Rules and Guidelines for Candidates</h2>
@@ -1159,12 +1185,26 @@ function clearFullForm() {
 
 function generateFormPDF() {
     const el = document.getElementById('capture-area');
-    html2pdf().from(el).set({
+
+    html2pdf().set({
         margin: 0,
         filename: (document.getElementById('displayRegNo').innerText || 'Admission_Form') + '.pdf',
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).save();
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+            scale: 2,
+            useCORS: true,
+            scrollY: 0
+        },
+        jsPDF: {
+            unit: 'mm',
+            format: 'a4',
+            orientation: 'portrait'
+        },
+        pagebreak: {
+            mode: ['css', 'legacy'],
+            avoid: ['.a4-page']
+        }
+    }).from(el).save();
 }
 
 function generateReceiptPDF() {
@@ -1179,12 +1219,25 @@ function generateReceiptPDF() {
 
 function generateIdCardPDF() {
     const el = document.getElementById('id-card-box');
-    html2pdf().from(el).set({
-        margin: 5,
+
+    html2pdf().set({
+        margin: 0,
         filename: (document.getElementById('card_display_reg_no').innerText || 'ID_Card') + '_ID.pdf',
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a6', orientation: 'portrait' }
-    }).save();
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+            scale: 2,
+            useCORS: true,
+            scrollY: 0
+        },
+        jsPDF: {
+            unit: 'mm',
+            format: 'a6',
+            orientation: 'portrait'
+        },
+        pagebreak: {
+            mode: ['avoid-all']
+        }
+    }).from(el).save();
 }
 </script>
 
