@@ -14,13 +14,14 @@
         .a4-container { width: 210mm; margin: 0 auto; }
         
         .a4-page {
-            width: 210mm;
-            min-height: 290mm;
-            background: white;
-            padding: 10mm;
-            box-sizing: border-box;
-            position: relative;
-        }
+    width: 210mm;
+    height: 287mm;
+    min-height: 287mm;
+    background: white;
+    padding: 10mm;
+    box-sizing: border-box;
+    position: relative;
+}
 
         .receipt-page {
             width: 148mm;
@@ -223,7 +224,7 @@
 
     <div id="capture-area" style="width: 210mm; margin: 0 auto; background: white;">
         
-        <div class="a4-page pdf-page-break" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
+        <div class="a4-page" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
             <div class="outer-border">
                 <div class="inner-border">
                     <div class="flex justify-between items-center border-b-2 border-black pb-2 mb-3">
@@ -358,7 +359,7 @@
             </div>
         </div>
 
-        <div class="a4-page" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
+       <div class="a4-page html2pdf__page-break" style="width: 210mm; background: white; padding: 10mm; box-sizing: border-box;">
             <div class="outer-border">
                 <div class="inner-border">
                     <h2 class="text-center font-bold text-sm bg-black text-white py-1 rounded mb-3 uppercase tracking-wider">Rules and Guidelines for Candidates</h2>
@@ -1183,13 +1184,17 @@ function clearFullForm() {
 
 
 
+
 function generateFormPDF() {
     const el = document.getElementById('capture-area');
 
     html2pdf().set({
         margin: 0,
         filename: (document.getElementById('displayRegNo').innerText || 'Admission_Form') + '.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
+        image: {
+            type: 'jpeg',
+            quality: 0.98
+        },
         html2canvas: {
             scale: 2,
             useCORS: true,
@@ -1200,11 +1205,12 @@ function generateFormPDF() {
             format: 'a4',
             orientation: 'portrait'
         },
-       pagebreak: {
-    mode: ['css']
-}
+        pagebreak: {
+            mode: ['legacy']
+        }
     }).from(el).save();
 }
+
 
 function generateReceiptPDF() {
     const el = document.querySelector('#receipt-capture-area .receipt-page');
