@@ -388,12 +388,11 @@
                         <div>21. Self-attested copies of Aadhar Card and institutional ID must accompany this form.</div>
                         <div>22. Keep your registered mobile number active for crucial SMS/WhatsApp updates.</div>
                         <div>23. Official holidays or structural changes might affect study hours as per management choices.</div>
-                        <div>24. Daily entry and exit logs must be filled in the physical register accurately.</div>
+                        <div>24. Daily entry and exit logs must be filled in the Digital register accurately.</div>
                         <div>25. For security reasons, the entire facility is monitored under continuous CCTV surveillance.</div>
                         <div>26. Facility Wi-Fi/Internet connectivity is provisioned strictly for academic purposes.</div>
                         <div>27. Accessing banned platforms or proxy bypasses will attract legal administrative action.</div>
                         <div>28. Seat reallocation requests must be routed officially via the desk administrator.</div>
-                        <div>29. Locker keys (if assigned) must be kept secure; loss will invite structural penalties.</div>
                         <div>30. Standard reference books from the main catalog cannot be brought out into the study desks.</div>
                         <div>31. Library management retains ultimate authorization to modify operational policies.</div>
                         <div>32. Maintain a cultured, studious environment and respect fellow aspirants.</div>
@@ -666,7 +665,26 @@ function searchMember() {
         alert("Please enter Registration No (e.g. SIN-0001)");
         return;
     }
+    // Reset previous saved state before starting a new search
+    if (saveInFlight) {
+        alert("Save सुरू आहे, कृपया थोडा वेळ थांबा.");
+        return;
+    }
 
+    isDataSavedSuccessfully = false;
+    lastSavedSnapshot = null;
+
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 Save Data";
+    }
+
+    setDownloadButtonsState(false);
+
+    const idCardBox = document.getElementById('id-card-box');
+    if (idCardBox) idCardBox.classList.add('hidden');
+    
     const cbName = "searchCb_" + new Date().getTime();
     const scriptEl = document.createElement("script");
 
@@ -932,6 +950,12 @@ function saveToSheet() {
     if (clearBtn) clearBtn.disabled = true;
     setDownloadButtonsState(false);
 
+document.getElementById('displayReceiptNoTop').innerText = "________";
+document.getElementById('displayReceiptNo').innerText = "";
+document.getElementById('rcpt_reg_no').innerText = "";
+document.getElementById('rcpt_name').innerText = "";
+document.getElementById('rcpt_time').innerText = "";
+    
     const FIRST_POLL_MS = 700;
     const POLL_EVERY_MS = 900;
     const DEADLINE_MS = 90000;
