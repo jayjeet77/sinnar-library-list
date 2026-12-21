@@ -647,17 +647,79 @@ function logout() {
     document.getElementById('loginSection').classList.remove('hidden');
 }
 
+
 function previewImage(input) {
     if (input.files && input.files[0]) {
+
+        const file = input.files[0];
+
+        // फक्त Image फाइल स्वीकारा
+        if (!file.type.startsWith("image/")) {
+            alert("कृपया योग्य फोटो निवडा.");
+            input.value = "";
+            return;
+        }
+
         const reader = new FileReader();
+
         reader.onload = function (e) {
-            currentPhotoBase64 = e.target.result;
-            document.getElementById('photoPreview').innerHTML = `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
-            document.getElementById('cardPhotoPreview').innerHTML = `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
+            const img = new Image();
+
+            img.onload = function () {
+
+                // फोटोची कमाल रुंदी 800px
+                const maxWidth = 800;
+                const scale = Math.min(1, maxWidth / img.width);
+
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                // JPEG मध्ये 75% गुणवत्ता
+                canvas.toBlob(function (blob) {
+
+                    if (!blob) {
+                        alert("फोटो Compress करता आला नाही.");
+                        return;
+                    }
+
+                    const compressedReader = new FileReader();
+
+                    compressedReader.onload = function (event) {
+
+                        // पुढे Drive ला हाच Compressed फोटो जाईल
+                        currentPhotoBase64 = event.target.result;
+
+                        document.getElementById('photoPreview').innerHTML =
+                            `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
+
+                        document.getElementById('cardPhotoPreview').innerHTML =
+                            `<img src="${currentPhotoBase64}" class="w-full h-full object-cover">`;
+
+                        console.log("Original Size:", file.size);
+                        console.log("Compressed Size:", blob.size);
+
+                    };
+
+                    compressedReader.readAsDataURL(blob);
+
+                }, "image/jpeg", 0.75);
+            };
+
+            img.onerror = function () {
+                alert("फोटो वाचता आला नाही.");
+            };
+
+            img.src = e.target.result;
         };
-        reader.readAsDataURL(input.files[0]);
+
+        reader.readAsDataURL(file);
     }
 }
+
 
 function searchMember() {
     const regInput = document.getElementById('searchRegNo').value.trim();
