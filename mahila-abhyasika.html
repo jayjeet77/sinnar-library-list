@@ -649,6 +649,7 @@ function logout() {
 
 
 function previewImage(input) {
+    
     if (input.files && input.files[0]) {
 
         const file = input.files[0];
@@ -785,12 +786,26 @@ function searchMember() {
             document.getElementById('displayRegNo').innerText = d.regNo || "________";
             document.getElementById('displayOrigJoinDate').innerText = d.originalJoinDate || "________";
 
-            existingPhotoUrl = d.photoUrl || "";
-            currentPhotoBase64 = "";
-            if (existingPhotoUrl) {
-                document.getElementById('photoPreview').innerHTML = `<img src="${existingPhotoUrl}" class="w-full h-full object-cover">`;
-                document.getElementById('cardPhotoPreview').innerHTML = `<img src="${existingPhotoUrl}" class="w-full h-full object-cover">`;
-            }
+            
+existingPhotoUrl = d.photoUrl || "";
+currentPhotoBase64 = "";
+
+if (existingPhotoUrl) {
+
+    const photoMatch = existingPhotoUrl.match(/\/d\/([^/]+)/) ||
+                       existingPhotoUrl.match(/[?&]id=([^&]+)/);
+
+    const displayPhotoUrl = photoMatch
+        ? `https://drive.google.com/thumbnail?id=${photoMatch[1]}&sz=w800`
+        : existingPhotoUrl;
+
+    document.getElementById('photoPreview').innerHTML =
+        `<img src="${displayPhotoUrl}" class="w-full h-full object-cover">`;
+
+    document.getElementById('cardPhotoPreview').innerHTML =
+        `<img src="${displayPhotoUrl}" class="w-full h-full object-cover">`;
+}
+
 
             const tbody = document.getElementById('historyTableBody');
             if (Array.isArray(res.history) && res.history.length > 0) {
