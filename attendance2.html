@@ -69,11 +69,11 @@
     </div>
 
     <div class="w-full max-w-xs mx-auto my-3">
-        <div class="bg-slate-950 rounded-xl border-2 border-emerald-500/40 p-5 text-center">
+        <div class="bg-slate-950 rounded-xl border-2 border-emerald-500/40 p-3 text-center">
 
-            <div class="text-4xl mb-3">▦</div>
+            <div class="text-3xl mb-2">▦</div>
 
-            <p class="text-emerald-400 text-xs font-bold mb-3">
+            <p class="text-emerald-400 text-xs font-bold mb-2">
                 iBall BSS209 Scanner
             </p>
 
@@ -111,7 +111,7 @@
                 </div>
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-                    <div id="statusCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center flex flex-col justify-center items-center gap-3 shadow-2xl transition-all duration-300">
+                    <div id="statusCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-2 text-center flex flex-col justify-center items-center gap-1 shadow-2xl transition-all duration-300">
                         <div id="statusIconCircle" class="w-14 h-14 bg-slate-800 rounded-full flex items-center justify-center text-2xl shadow-inner border border-slate-700">
                             ⏱️
                         </div>
@@ -122,13 +122,13 @@
                     </div>
 
                     <div id="studentProfileWidget" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center shadow-2xl opacity-40 transition-all duration-300">
-                        <div class="flex gap-3 items-center">
+                        <div class="flex flex-col items-center gap-2 text-center">
                             <div id="studentScanPhoto"
-                     style="width: 180px; height: 200px; min-width: 180px; flex-shrink: 0;"
+                     style="width: 200px; height: 220px; min-width: 200px; flex-shrink: 0;"
                      class="bg-slate-950 border border-slate-700 rounded-lg overflow-hidden flex items-center justify-center text-[8px] text-slate-600 text-center font-bold">
                     No Photo
                         </div>
-                            <div class="flex-1 text-[11px] space-y-1">
+                            <div class="w-full text-[11px] space-y-1">
                                 <div>
                                     <span class="text-[9px] text-slate-500 block uppercase font-bold">Student Name</span>
                                     <p id="scanProfileName" class="font-bold text-slate-300 truncate">-</p>
@@ -500,7 +500,7 @@ document.addEventListener(
             document.getElementById("statusIconCircle").innerText = icon;
             document.getElementById("statusTitle").innerText = title;
             document.getElementById("statusMessage").innerText = msg;
-            card.className = `bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center flex flex-col justify-center items-center gap-3 shadow-2xl transition-all duration-300 ${bgColor} ${borderColor}`;
+            card.className = `bg-slate-900 border border-slate-800 rounded-2xl p-2 text-center flex flex-col justify-center items-center gap-1 shadow-2xl transition-all duration-300 ${bgColor} ${borderColor}`;
         }
 
         function toggleControls(disable) {
