@@ -325,6 +325,75 @@ function handleUsbScannerKey(event) {
         input.focus();
     }, 150);
 }
+        
+let globalScannerBuffer = "";
+let lastScannerKeyTime = 0;
+
+function handleGlobalUsbScannerKey(event) {
+
+    // Text input मध्ये वापरकर्ता टाइप करत असेल तर हस्तक्षेप करू नका.
+    const target = event.target;
+    const isTypingField =
+        target &&
+        (
+            target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable
+        );
+
+    if (isTypingField) return;
+
+    const now = Date.now();
+
+    // स्कॅनरच्या दोन कीजमधील वेळ जास्त असल्यास जुना डेटा साफ करा.
+    if (now - lastScannerKeyTime > 150) {
+        globalScannerBuffer = "";
+    }
+
+    lastScannerKeyTime = now;
+
+    // QR JSON ची सुरुवात { ने होते.
+    if (event.key === "{") {
+        globalScannerBuffer = "{";
+        return;
+    }
+
+    // JSON सुरू झाल्यानंतर अक्षरे जमा करा.
+    if (globalScannerBuffer) {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            const scannedData = globalScannerBuffer.trim();
+            globalScannerBuffer = "";
+
+            if (!scannedData) return;
+
+            console.log("GLOBAL USB SCANNER DATA:", scannedData);
+
+            if (!isProcessing) {
+                onScanSuccess(scannedData, null);
+            } else {
+                console.log("Previous attendance is still processing.");
+            }
+
+            return;
+        }
+
+        if (event.key.length === 1) {
+            globalScannerBuffer += event.key;
+        }
+    }
+}
+
+// संपूर्ण पेजवर स्कॅनरचे कीबोर्ड इनपुट ऐका.
+document.addEventListener(
+    "keydown",
+    handleGlobalUsbScannerKey,
+    true
+);
+
         function onScanFailure(error) {}
 
         function processManualAttendance() {
