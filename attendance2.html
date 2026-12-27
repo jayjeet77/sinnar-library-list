@@ -247,12 +247,20 @@
             });
         }
 
-        function onScanSuccess(decodedText, decodedResult) {
-            let cleanRegNo = decodedText.trim().toUpperCase();
-            if (!isProcessing && cleanRegNo !== "") {
-                sendAttendanceToSheet(cleanRegNo, "QR Scan");
-            }
-        }
+       function onScanSuccess(decodedText, decodedResult) {
+    let cleanRegNo = "";
+
+    try {
+        const qrData = JSON.parse(decodedText);
+        cleanRegNo = String(qrData.regNo || "").trim().toUpperCase();
+    } catch (error) {
+        cleanRegNo = decodedText.trim().toUpperCase();
+    }
+
+    if (!isProcessing && /^SIN-\d+$/.test(cleanRegNo)) {
+        sendAttendanceToSheet(cleanRegNo, "QR Scan");
+    }
+}
 
         function onScanFailure(error) {}
 
