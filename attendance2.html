@@ -279,6 +279,7 @@
             });
         }
 
+
 function onScanSuccess(decodedText, decodedResult) {
     console.log("QR RAW DATA:", decodedText);
 
@@ -293,11 +294,22 @@ function onScanSuccess(decodedText, decodedResult) {
 
     console.log("EXTRACTED REG NO:", cleanRegNo);
 
-    if (!isProcessing && /^SIN-\d+$/.test(cleanRegNo)) {
+    // मराठी Keyboard किंवा चुकीचा QR डेटा
+    if (!/^SIN-\d+$/.test(cleanRegNo)) {
+        alert(
+            "⚠️ Keyboard Language बदला!\n\n" +
+            "सध्या मराठी (MAR) भाषा निवडलेली असण्याची शक्यता आहे.\n\n" +
+            "कृपया Win + Space दाबून English (ENG) निवडा आणि पुन्हा QR स्कॅन करा."
+        );
+        return;
+    }
+
+    if (!isProcessing) {
         console.log("SENDING ATTENDANCE:", cleanRegNo);
         sendAttendanceToSheet(cleanRegNo, "QR Scan");
     }
 }
+
 function handleUsbScannerKey(event) {
 
     if (event.key !== "Enter") return;
