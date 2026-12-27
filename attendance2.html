@@ -247,7 +247,9 @@
             });
         }
 
-       function onScanSuccess(decodedText, decodedResult) {
+function onScanSuccess(decodedText, decodedResult) {
+    console.log("QR RAW DATA:", decodedText);
+
     let cleanRegNo = "";
 
     try {
@@ -257,7 +259,10 @@
         cleanRegNo = decodedText.trim().toUpperCase();
     }
 
+    console.log("EXTRACTED REG NO:", cleanRegNo);
+
     if (!isProcessing && /^SIN-\d+$/.test(cleanRegNo)) {
+        console.log("SENDING ATTENDANCE:", cleanRegNo);
         sendAttendanceToSheet(cleanRegNo, "QR Scan");
     }
 }
