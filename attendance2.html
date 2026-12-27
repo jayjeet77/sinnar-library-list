@@ -501,7 +501,15 @@ else if (response.attendanceType === "EXIT") {
                     <td class="py-3 font-bold text-white">${log.name}</td>
                     <td class="py-3 text-slate-400 font-mono">${log.time}</td>
                     <td class="py-3 text-slate-400"><span class="bg-slate-800 text-[10px] px-1.5 py-0.5 rounded border border-slate-700">${log.mode}</span></td>
-                    <td class="py-3 pr-2 text-end text-emerald-400 font-bold">🟢 ${log.status}</td>
+                   <td class="py-3 pr-2 text-end font-bold">
+    ${
+        String(log.status || "").trim().toUpperCase() === "ENTRY"
+        ? '<span class="text-emerald-400">🟢 IN</span>'
+        : String(log.status || "").trim().toUpperCase() === "EXIT"
+        ? '<span class="text-orange-400">🟠 OUT</span>'
+        : `<span class="text-slate-400">${log.status || "-"}</span>`
+    }
+</td>
                 </tr>`;
             });
             tbody.innerHTML = html;
