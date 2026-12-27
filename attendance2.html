@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendance Scanner - Sinnar Public Library</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700;900&display=swap');
         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
@@ -53,26 +53,50 @@
         </div>
     </div>
 
-    <div id="mainAttendanceContent" class="max-w-5xl w-full mx-auto flex-1 flex flex-col justify-between hidden">
-        
-        <div class="max-w-5xl w-full mx-auto grid grid-cols-1 md:grid-cols-5 gap-6 my-6 flex-1 items-stretch">
-            
-            <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-2xl relative overflow-hidden">
-                <div class="mb-2">
-                    <span class="text-[9px] bg-red-500/10 text-red-400 border border-red-500/20 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Live Camera</span>
-                    <h2 class="text-sm font-black text-white mt-1">QR कोड स्कॅन करा</h2>
-                </div>
+    <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-2xl relative overflow-hidden">
 
-                <div class="relative w-full max-w-xs mx-auto aspect-video bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden my-3">
-                    <div class="scanner-laser z-10"></div>
-                    <div id="reader" class="w-full h-full object-cover"></div>
-                </div>
+    <div class="mb-2">
+        <span class="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            USB SCANNER READY
+        </span>
 
-                <div class="text-[11px] text-slate-400 text-center px-2">
-                    विद्यार्थ्यांचे डिजिटल आयडी कार्ड कॅमेऱ्यासमोर धरा.
-                </div>
-            </div>
+        <h2 class="text-sm font-black text-white mt-2">
+            QR कोड स्कॅन करा
+        </h2>
+    </div>
 
+    <div class="w-full max-w-xs mx-auto my-3">
+        <div class="bg-slate-950 rounded-xl border-2 border-emerald-500/40 p-5 text-center">
+
+            <div class="text-4xl mb-3">▦</div>
+
+            <p class="text-emerald-400 text-xs font-bold mb-3">
+                iBall BSS209 Scanner
+            </p>
+
+            <input
+                type="text"
+                id="usbScannerInput"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="स्कॅनरची प्रतीक्षा..."
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-center text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                onkeydown="handleUsbScannerKey(event)"
+            >
+
+            <p class="text-[10px] text-slate-500 mt-3">
+                QR कार्ड स्कॅन केल्यावर हजेरी आपोआप नोंदवली जाईल.
+            </p>
+
+        </div>
+    </div>
+
+    <div class="text-[11px] text-slate-400 text-center px-2">
+        USB Barcode Scanner द्वारे विद्यार्थ्यांचे डिजिटल ID कार्ड स्कॅन करा.
+    </div>
+
+</div>
             <div class="md:col-span-3 flex flex-col gap-4">
                 
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-2xl">
@@ -165,7 +189,7 @@
     <script>
         const googleScriptUrl = "https://script.google.com/macros/s/AKfycbxC92NF7zKPx-IjeO1GeP_j5sd0kjBNOT6J6RB5-7XRregABIBrFCvGr9OoW6nbiPF3/exec";
         let isProcessing = false;
-        let html5QrcodeScanner = null;
+        
 
         // १. पेज सुरू झाल्यावर आधीचे सत्र सुरू आहे का ते तपासणे
         window.addEventListener('DOMContentLoaded', () => {
@@ -217,27 +241,22 @@
         }
 
         // ३. सिस्टीम उघडणे आणि स्कॅनर सक्रिय करणे
-        function showAttendanceSystem(staffName) {
-            document.getElementById("headerLoginArea").classList.add("hidden");
-            document.getElementById("staffWelcomeArea").classList.remove("hidden");
-            document.getElementById("welcomeStaffName").innerText = "👤 कर्मचारी: " + staffName;
-            document.getElementById("mainAttendanceContent").classList.remove("hidden");
-            
-            fetchTodayRecords();
+       function showAttendanceSystem(staffName) {
+    document.getElementById("headerLoginArea").classList.add("hidden");
+    document.getElementById("staffWelcomeArea").classList.remove("hidden");
+    document.getElementById("welcomeStaffName").innerText = "👤 कर्मचारी: " + staffName;
+    document.getElementById("mainAttendanceContent").classList.remove("hidden");
 
-            if(!html5QrcodeScanner) {
-                html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 20, qrbox: { width: 220, height: 150 } }, false);
-                html5QrcodeScanner.render(
-    function(decodedText, decodedResult) {
-        console.log("ACTUAL SCANNER CALLBACK:", decodedText);
-        console.log("CALLBACK TIME:", new Date().toLocaleTimeString());
+    fetchTodayRecords();
 
-        onScanSuccess(decodedText, decodedResult);
-    },
-    onScanFailure
-);
-            }
+    setTimeout(() => {
+        const scannerInput = document.getElementById("usbScannerInput");
+
+        if (scannerInput) {
+            scannerInput.focus();
         }
+    }, 300);
+}
 
         function fetchTodayRecords() {
             fetch(googleScriptUrl + "?action=todayLogs")
@@ -274,7 +293,33 @@ function onScanSuccess(decodedText, decodedResult) {
         sendAttendanceToSheet(cleanRegNo, "QR Scan");
     }
 }
+function handleUsbScannerKey(event) {
 
+    if (event.key !== "Enter") return;
+
+    event.preventDefault();
+
+    const input = document.getElementById("usbScannerInput");
+    const scannedData = input.value.trim();
+
+    input.value = "";
+
+    if (!scannedData) return;
+
+    if (isProcessing) {
+        console.log("Previous attendance is still processing.");
+        input.focus();
+        return;
+    }
+
+    console.log("USB SCANNER DATA:", scannedData);
+
+    onScanSuccess(scannedData, null);
+
+    setTimeout(() => {
+        input.focus();
+    }, 150);
+}
         function onScanFailure(error) {}
 
         function processManualAttendance() {
