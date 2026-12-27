@@ -428,6 +428,11 @@ document.addEventListener(
                     resetStatusCard("👍", "हजेरी यशस्वी!", "डेटा शीटमध्ये सुरक्षित नोंदवला गेला.", "bg-emerald-950/50", "border-emerald-500");
                     
                     document.getElementById("studentProfileWidget").style.opacity = "1";
+                    clearTimeout(window.profileFadeTimer);
+
+                    window.profileFadeTimer = setTimeout(() => {
+                        document.getElementById("studentProfileWidget").style.opacity = "0.4";
+                        }, 10000);
                     document.getElementById("scanProfileName").innerText = response.name || "विद्यार्थिनी";
                     document.getElementById("scanProfileId").innerText = registrationNo;
                     
@@ -447,12 +452,11 @@ document.addEventListener(
                 }
 
                 setTimeout(() => {
-                    fetchTodayRecords();
-                    isProcessing = false;
-                    toggleControls(false);
-                    document.getElementById("studentProfileWidget").style.opacity = "0.4";
+                fetchTodayRecords();
+                isProcessing = false;
+                toggleControls(false);
                 }, 3000);
-            })
+                })
             .catch(err => {
                 resetStatusCard("❌", "एरर आली!", "हजेरी नोंदवता आली नाही. नेटवर्क तपासा.", "bg-red-950/50", "border-red-900");
                 isProcessing = false;
