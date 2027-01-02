@@ -313,7 +313,8 @@
     </td>
     <td class="label">Desk Number</td>
     <td>
-        <input type="text" id="desk_number" name="desk_number" placeholder="Enter Desk No.">
+        <input type="text" id="desk_number" name="desk_number"
+       placeholder="Enter Desk No." oninput="calculateFees()">
     </td>
 </tr>
 
@@ -522,6 +523,17 @@
                             <tr>
                                 <td class="text-center">3</td>
                                 <td>
+                                Desk Details:
+                                <span id="rcpt_desk_type" class="font-bold">Regular Desk</span>
+                                    |
+                                Desk No.:
+                                    <span id="rcpt_desk_number" class="font-bold">-</span>
+                                </td>
+                                <td class="text-center">-</td>
+                                    </tr>
+                            <tr>
+                                <td class="text-center">4</td>
+                                <td>
                                     <span class="font-bold">Study Room Monthly Fees</span><br>
                                     <span class="text-[11px] text-blue-800">Period: <span id="rcpt_period">From ___ to ___</span></span>
                                 </td>
@@ -680,7 +692,13 @@ function calculateFees() {
     document.getElementById('rcpt_fee_id').innerText = idFee.toFixed(2);
     document.getElementById('rcpt_fee_monthly').innerText = monthlyFee.toFixed(2);
     document.getElementById('rcpt_fee_total').innerText = total.toFixed(2);
+    document.getElementById('rcpt_desk_type').innerText =
+    deskType === "Fixed" ? "Fixed Desk" : "Regular Desk";
 
+    document.getElementById('rcpt_desk_number').innerText =
+    document.getElementById('desk_number').value || "-";
+
+    
     const startDateVal = document.getElementById('startDate').value;
 
     if (startDateVal && duration > 0) {
