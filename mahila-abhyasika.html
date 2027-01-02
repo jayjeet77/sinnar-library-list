@@ -305,7 +305,11 @@
                         </tr>
                         <tr>
                             <td class="label">Duration (Months)</td>
-                            <td><input type="number" id="form_duration" name="duration" min="1" max="12" required oninput="calculateFees()"></td>
+                            <td><select id="form_duration" name="duration" required onchange="calculateFees()">
+    <option value="">कालावधी निवडा</option>
+    <option value="3">3 महिने</option>
+    <option value="6">6 महिने</option>
+</select></td>
                             <td class="label">Validity Period</td>
                             <td class="p-1 text-xs font-bold text-center bg-yellow-50/50">
                                 <input type="date" id="startDate" name="start_date" style="width:36mm; border-bottom:1px solid #000;" onchange="calculateFees()"> From <br>
