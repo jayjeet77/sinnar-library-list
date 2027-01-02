@@ -304,29 +304,38 @@
                             </td>
                         </tr>
                         <tr>
-                            <td class="label">Duration (Months)</td>
-                            <td><select id="form_duration" name="duration" required onchange="calculateFees()">
-    <option value="">कालावधी निवडा</option>
-    <option value="1">1 महिना</option>
-    <option value="2">2 महिने</option>
-    <option value="3">3 महिने</option>
-    <option value="4">4 महिने</option>
-    <option value="5">5 महिने</option>
-    <option value="6">6 महिने</option>
-</select></td>
-                            <td class="label">Validity Period</td>
-                            <td class="p-1 text-xs font-bold text-center bg-yellow-50/50">
-                                <input type="date" id="startDate" name="start_date" style="width:36mm; border-bottom:1px solid #000;" onchange="calculateFees()"> From <br>
-                                to <span id="displayToDate" class="text-blue-700 underline text-sm">____/____/______</span>
-                            </td>
-                        </tr>
-                        <tr>
     <td class="label">Desk Type</td>
     <td>
-        <select id="desk_type" name="desk_type" required onchange="calculateFees()">
+        <select id="desk_type" name="desk_type" required onchange="updateDurationOptions()">
             <option value="Regular">Regular Desk</option>
             <option value="Fixed">Fixed Desk</option>
         </select>
+    </td>
+    <td class="label">Desk Number</td>
+    <td>
+        <input type="text" id="desk_number" name="desk_number" placeholder="Enter Desk No.">
+    </td>
+</tr>
+
+<tr>
+    <td class="label">Duration (Months)</td>
+    <td>
+        <select id="form_duration" name="duration" required onchange="calculateFees()">
+            <option value="">कालावधी निवडा</option>
+            <option value="1">1 महिना</option>
+            <option value="2">2 महिने</option>
+            <option value="3">3 महिने</option>
+            <option value="4">4 महिने</option>
+            <option value="5">5 महिने</option>
+            <option value="6">6 महिने</option>
+        </select>
+    </td>
+    <td class="label">Validity Period</td>
+    <td class="p-1 text-xs font-bold text-center bg-yellow-50/50">
+        <input type="date" id="startDate" name="start_date"
+            style="width:36mm; border-bottom:1px solid #000;"
+            onchange="calculateFees()"> From <br>
+        to <span id="displayToDate" class="text-blue-700 underline text-sm">____/____/______</span>
     </td>
 </tr>
                     </table>
@@ -599,7 +608,27 @@ function formatDDMMYYYY(dateObj) {
     const y = dateObj.getFullYear();
     return `${d}/${m}/${y}`;
 }
+function updateDurationOptions() {
+    const deskType = document.getElementById('desk_type').value;
+    const durationSelect = document.getElementById('form_duration');
 
+    Array.from(durationSelect.options).forEach(option => {
+        if (option.value === "") return;
+
+        option.disabled =
+            deskType === "Fixed" &&
+            !["3", "6"].includes(option.value);
+    });
+
+    if (
+        deskType === "Fixed" &&
+        !["3", "6"].includes(durationSelect.value)
+    ) {
+        durationSelect.value = "";
+    }
+
+    calculateFees();
+}
 function calculateFees() {
     const duration = Number(document.getElementById('form_duration').value) || 0;
     const deskType = document.getElementById('desk_type').value;
