@@ -612,20 +612,32 @@ function updateDurationOptions() {
     const deskType = document.getElementById('desk_type').value;
     const durationSelect = document.getElementById('form_duration');
 
-    Array.from(durationSelect.options).forEach(option => {
-        if (option.value === "") return;
+    const options = deskType === "Fixed"
+        ? [
+            ["", "कालावधी निवडा"],
+            ["3", "3 महिने"],
+            ["6", "6 महिने"]
+          ]
+        : [
+            ["", "कालावधी निवडा"],
+            ["1", "1 महिना"],
+            ["2", "2 महिने"],
+            ["3", "3 महिने"],
+            ["4", "4 महिने"],
+            ["5", "5 महिने"],
+            ["6", "6 महिने"]
+          ];
 
-        option.disabled =
-            deskType === "Fixed" &&
-            !["3", "6"].includes(option.value);
+    durationSelect.innerHTML = "";
+
+    options.forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        durationSelect.appendChild(option);
     });
 
-    if (
-        deskType === "Fixed" &&
-        !["3", "6"].includes(durationSelect.value)
-    ) {
-        durationSelect.value = "";
-    }
+    durationSelect.value = "";
 
     calculateFees();
 }
